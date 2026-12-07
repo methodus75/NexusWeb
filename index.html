@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
-  <title>NexusWeb v1.03.2 — Visual Workflow & Task Canvas</title>
+  <title>NexusWeb v1.03.3 — Visual Workflow & Task Canvas</title>
   <style>
     /* ==========================================================================
        1. BASE STYLES & THEME VARIABLES
@@ -737,11 +737,53 @@
       transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
     }
 
+    .anchor-port::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
     .anchor-port:hover,
     .anchor-port.snap-highlight {
       transform: translate(-50%, -50%) scale(1.32);
       background: var(--accent-blue);
       border-color: #ffffff;
+    }
+
+    .anchor-port.selected {
+      transform: translate(-50%, -50%) scale(1.35);
+      background: var(--accent-amber);
+      border-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.48), 0 0 0 5px rgba(15, 23, 42, 0.85);
+    }
+
+    .anchor-remove-btn {
+      position: absolute;
+      z-index: 25;
+      min-width: 88px;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid rgba(254, 202, 202, 0.9);
+      border-radius: 16px;
+      background: #b91c1c;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .anchor-remove-btn:hover {
+      background: #dc2626;
+      color: #ffffff;
     }
 
     .anchor-port.sliding {
@@ -892,7 +934,7 @@
     </button>
     <div class="brand">
       <span>NexusWeb</span>
-      <span class="version-badge">v1.03.2</span>
+      <span class="version-badge">v1.03.3</span>
     </div>
     <button id="btn-add-node" class="primary">+ New Card</button>
     <button id="btn-undo" title="Undo last board change" disabled>↶ Undo</button>
@@ -909,8 +951,8 @@
        ========================================================================== -->
   <div id="walkthrough-cta-bar" role="region" aria-label="Walkthrough completion">
     <div class="wt-cta-text">
-      <strong>Interactive Walkthrough</strong>
-      <span>Explore the flow above, then launch your clean starter board.</span>
+      <strong id="walkthrough-cta-title">Interactive Walkthrough</strong>
+      <span id="walkthrough-cta-copy">Explore the flow above, then launch your clean starter board.</span>
     </div>
     <button id="btn-lets-begin" class="emerald">Let's Begin →</button>
   </div>
@@ -924,7 +966,7 @@
       <button id="btn-close-quick-help" aria-label="Close quick help">✕</button>
     </div>
     <div class="qh-grid">
-      <div class="qh-row"><span class="qh-badge">●</span><span><strong>Blue Edge Dot:</strong> Drag to any card to connect; hold/Shift-drag to slide along border.</span></div>
+      <div class="qh-row"><span class="qh-badge">●</span><span><strong>Blue Edge Dot:</strong> Tap to select, then drag to slide or use the nearby red <strong>Delete anchor</strong> button to remove it. Deletion always asks for confirmation. Drag an unselected port to connect; hold ~300ms or Shift+drag to slide.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-blue);">⊕</span><span><strong>Add Anchor Port:</strong> Places an extra connection anchor on the card's edge.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-emerald);">✓</span><span><strong>Complete Task:</strong> Checks off card and files it under Completed in ☰ Menu.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-amber);">📌</span><span><strong>Pin / Lock:</strong> Freezes card position on the canvas and during Declutter.</span></div>
@@ -1013,12 +1055,12 @@
   <div id="tutorial-backdrop" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
     <div class="tutorial-card">
       <div class="tutorial-header">
-        <h2 id="tutorial-title">NexusWeb v1.03.2 — Complete Guide</h2>
+        <h2 id="tutorial-title">NexusWeb v1.03.3 — Complete Guide</h2>
         <button id="btn-close-tutorial" aria-label="Close guide">✕</button>
       </div>
       <ul class="tutorial-list">
         <li><strong>Canvas & Cards:</strong> Drag empty space to pan; pinch or scroll to zoom. Drag any unlocked card by its header or edge to move. Tap the recessed <strong>pill box</strong> to edit its title without altering your notes below.</li>
-        <li><strong>Multi-Link Anchor Ports (● & ⊕):</strong> Drag from any blue edge dot and drop <em>anywhere</em> onto another card—it snaps to the nearest pre-existing anchor. One anchor can branch out to multiple cards like an idea map. Tap <strong>⊕</strong> to add extra anchors, and <strong>hold / Shift+drag</strong> an anchor to slide it along the border.</li>
+        <li><strong>Multi-Link Anchor Ports (● & ⊕):</strong> Drag an unselected blue edge dot and drop <em>anywhere</em> onto another card to connect. Tap a dot to select it, then drag to slide it around the border or use its nearby red <strong>Delete anchor</strong> button. Deletion always asks for confirmation; deleting a connected anchor also removes its links. You can also hold for about 300ms before dragging or use <strong>Shift+drag</strong>. Tap <strong>⊕</strong> to add extra anchors.</li>
         <li><strong>Edit or Unlink Connections (•••):</strong> Tap the pill badge in the middle of any connection line to label the relationship, flip its arrow direction, or <strong>Unlink</strong>.</li>
         <li><strong>To-Do Checkoff (✓) & Menu (☰):</strong> Tap <strong>✓</strong> to check off completed cards, then open <strong>☰ Menu</strong> to review or restore them anytime.</li>
         <li><strong>Pin (📌), Pinch-Resize (↺) & Undo (↶):</strong> Pin cards to lock them in place; pinch two fingers on a card (or drag its bottom-right corner) to resize, tap <strong>↺</strong> to restore default size, and use <strong>↶ Undo</strong> to step backward.</li>
@@ -1038,22 +1080,33 @@
     /* ==========================================================================
        1. APPLICATION STATE, DYNAMIC WIDTH SIZING & TWO-STAGE BOARDS
        ========================================================================== */
-    const STORAGE_KEY = 'nexusweb_user_board_v1_03_2';
+    const STORAGE_KEY = 'nexusweb_user_board_v1_03_3';
+    const LEGACY_STORAGE_KEY = 'nexusweb_user_board_v1_03_2';
+    const REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup_v1_03_3';
 
     const MIN_CARD_WIDTH = 285;
-    const MAX_INITIAL_CARD_WIDTH = 440;
+    const MAX_INITIAL_CARD_WIDTH = 540;
+    const CARD_HEADER_TITLE_WIDTH_ALLOWANCE = 205;
+    const TITLE_MEASURE_FONT = '600 13.3px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     const DEFAULT_CARD_HEIGHT = 175;
     const MAX_UNDO_HISTORY = 30;
     const TAG_COLORS = ['#38bdf8', '#10b981', '#f59e0b', '#a855f7', '#f43f5e'];
+    const titleMeasureCanvas = document.createElement('canvas');
+    const titleMeasureContext = titleMeasureCanvas.getContext('2d');
+
+    if (!titleMeasureContext) {
+      throw new Error('Canvas 2D context is unavailable for measuring card titles.');
+    }
 
     /* Calculates an initial width tailored to the card's title length so the
        Option A inset pill box never clips or crowds out header buttons. */
     function computeInitialCardWidth(title = '') {
-      const cleanLen = String(title || '').trim().length;
-      if (cleanLen === 0) return MIN_CARD_WIDTH;
-      // ~7.6px per character + 155px allowance for grip, color dot, pill padding & action icons
-      const estimated = Math.round(cleanLen * 7.6 + 155);
-      return Math.min(MAX_INITIAL_CARD_WIDTH, Math.max(MIN_CARD_WIDTH, estimated));
+      const cleanTitle = String(title || '');
+      if (!cleanTitle.trim()) return MIN_CARD_WIDTH;
+      titleMeasureContext.font = TITLE_MEASURE_FONT;
+      const measuredWidth = titleMeasureContext.measureText(cleanTitle).width;
+      const desiredWidth = Math.ceil(measuredWidth + CARD_HEADER_TITLE_WIDTH_ALLOWANCE);
+      return Math.min(MAX_INITIAL_CARD_WIDTH, Math.max(MIN_CARD_WIDTH, desiredWidth));
     }
 
     /* Stage 1: Progressive 5-Card Interactive Walkthrough Board
@@ -1070,6 +1123,7 @@
 
       return {
         isWalkthrough: true,
+        isReferenceWalkthrough: false,
         camera: { x: 35, y: 78, scale: 0.86 },
         nodes: [
           {
@@ -1090,12 +1144,12 @@
           },
           {
             id: 'wt-2-anchors',
-            x: 560,
+            x: 580,
             y: 170,
             width: computeInitialCardWidth(c2Title),
             height: 195,
             title: c2Title,
-            content: 'Drag from a blue edge dot (●) and drop anywhere onto another card—it snaps to the nearest existing anchor. Notice how this single right anchor branches out to two cards at once! Tap ⊕ to add anchors or hold/Shift-drag to slide them.',
+            content: 'Drag an unselected blue edge dot (●) onto another card to connect it to the nearest anchor. Tap a dot to select it, then drag to slide it around the border. You can also hold for about 300ms before dragging or use Shift+drag. Tap ⊕ to add anchors.',
             color: '#10b981',
             pinned: false,
             completed: false,
@@ -1107,7 +1161,7 @@
           },
           {
             id: 'wt-3-lines',
-            x: 1120,
+            x: 1155,
             y: 35,
             width: computeInitialCardWidth(c3Title),
             height: 185,
@@ -1124,7 +1178,7 @@
           },
           {
             id: 'wt-4-tasks',
-            x: 1120,
+            x: 1155,
             y: 315,
             width: computeInitialCardWidth(c4Title),
             height: 185,
@@ -1141,7 +1195,7 @@
           },
           {
             id: 'wt-5-finish',
-            x: 1650,
+            x: 1706,
             y: 170,
             width: computeInitialCardWidth(c5Title),
             height: 190,
@@ -1209,6 +1263,7 @@
 
       return {
         isWalkthrough: false,
+        isReferenceWalkthrough: false,
         camera: { x: 60, y: 95, scale: 1 },
         nodes: [
           {
@@ -1281,6 +1336,8 @@
       };
     }
 
+    let referenceBoardBackup = null;
+    let selectedAnchor = null;
     let state = loadState();
     let undoStack = [];
     let activeConnIdForPopover = null;
@@ -1295,6 +1352,9 @@
     const statusPill = document.getElementById('status-pill');
     const btnUndo = document.getElementById('btn-undo');
     const walkthroughCtaBar = document.getElementById('walkthrough-cta-bar');
+    const walkthroughCtaTitle = document.getElementById('walkthrough-cta-title');
+    const walkthroughCtaCopy = document.getElementById('walkthrough-cta-copy');
+    const walkthroughCtaButton = document.getElementById('btn-lets-begin');
     const sideDrawer = document.getElementById('side-drawer');
     const drawerBackdrop = document.getElementById('drawer-backdrop');
     const panelCompleted = document.getElementById('panel-completed');
@@ -1305,15 +1365,57 @@
     const quickHelpPopover = document.getElementById('quick-help-popover');
     const tutorialBackdrop = document.getElementById('tutorial-backdrop');
 
+    if (state.isReferenceWalkthrough) {
+      try {
+        referenceBoardBackup = readReferenceBoardBackup();
+        if (!referenceBoardBackup) {
+          throw new Error('No saved board backup was found.');
+        }
+      } catch (error) {
+        statusPill.textContent = 'Storage warning: Original board backup is unavailable';
+        console.error('Unable to load the original board backup.', error);
+      }
+    }
+
     /* ==========================================================================
        2. PERSISTENCE, UNDO HISTORY, WALKTHROUGH TRANSITION & DRAWER MENU
        ========================================================================== */
     function cloneBoardSnapshot() {
       return structuredClone({
         isWalkthrough: Boolean(state.isWalkthrough),
+        isReferenceWalkthrough: Boolean(state.isReferenceWalkthrough),
+        camera: state.camera,
         nodes: state.nodes,
         connections: state.connections
       });
+    }
+
+    function readReferenceBoardBackup() {
+      const raw = localStorage.getItem(REFERENCE_BACKUP_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (
+        !parsed ||
+        !parsed.camera ||
+        !Array.isArray(parsed.nodes) ||
+        !Array.isArray(parsed.connections)
+      ) {
+        throw new Error('The saved board backup is not valid.');
+      }
+      return parsed;
+    }
+
+    function stashBoardForReference() {
+      const backup = structuredClone(state);
+      try {
+        localStorage.setItem(REFERENCE_BACKUP_STORAGE_KEY, JSON.stringify(backup));
+      } catch (error) {
+        statusPill.textContent = 'Storage warning: Could not back up your board';
+        console.error('Unable to save the original board backup.', error);
+        return false;
+      }
+      referenceBoardBackup = backup;
+      return true;
     }
 
     function recordUndoCheckpoint() {
@@ -1329,17 +1431,31 @@
     }
 
     function syncWalkthroughBanner() {
+      const isReferenceWalkthrough = Boolean(state.isWalkthrough && state.isReferenceWalkthrough);
       walkthroughCtaBar.classList.toggle('visible', Boolean(state.isWalkthrough));
+      walkthroughCtaTitle.textContent = isReferenceWalkthrough
+        ? 'Reference Walkthrough'
+        : 'Interactive Walkthrough';
+      walkthroughCtaCopy.textContent = isReferenceWalkthrough
+        ? 'You are viewing the guide. Your board is saved and untouched.'
+        : 'Explore the flow above, then launch your clean starter board.';
+      walkthroughCtaButton.textContent = isReferenceWalkthrough
+        ? '← Back to My Board'
+        : 'Let\'s Begin →';
     }
 
     function performUndo() {
       if (undoStack.length === 0) return;
       const previous = undoStack.pop();
+      setSelectedAnchor(null);
       state.isWalkthrough = Boolean(previous.isWalkthrough);
+      state.isReferenceWalkthrough = Boolean(previous.isReferenceWalkthrough);
+      state.camera = previous.camera || state.camera;
       state.nodes = previous.nodes;
       state.connections = previous.connections;
       closeConnPopover();
       syncUndoButton();
+      applyCameraTransform();
       syncWalkthroughBanner();
       renderBoard();
       saveState('Undid last change');
@@ -1347,15 +1463,27 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const currentRaw = localStorage.getItem(STORAGE_KEY);
+        const raw = currentRaw || localStorage.getItem(LEGACY_STORAGE_KEY);
+        const migratingLegacyState = !currentRaw && Boolean(raw);
         if (!raw) return buildWalkthroughBoard();
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.nodes)) {
           return buildWalkthroughBoard();
         }
+        parsed.isWalkthrough = Boolean(parsed.isWalkthrough);
+        parsed.isReferenceWalkthrough = Boolean(parsed.isWalkthrough && parsed.isReferenceWalkthrough);
+        parsed.camera = parsed.camera || { x: 60, y: 95, scale: 1 };
         parsed.nodes.forEach((n) => {
-          n.baseWidth = n.baseWidth || computeInitialCardWidth(n.title);
-          n.width = n.width || n.baseWidth;
+          const titleWidth = computeInitialCardWidth(n.title);
+          n.manuallyResized = Boolean(n.manuallyResized);
+          if (n.manuallyResized) {
+            n.baseWidth = n.baseWidth || titleWidth;
+            n.width = n.width || n.baseWidth;
+          } else {
+            n.baseWidth = titleWidth;
+            n.width = titleWidth;
+          }
           n.height = n.height || DEFAULT_CARD_HEIGHT;
           n.pinned = Boolean(n.pinned);
           n.completed = Boolean(n.completed);
@@ -1364,6 +1492,28 @@
             n.anchors = [{ id: 'anc-' + n.id + '-1', edge: 'right', t: 0.5 }];
           }
         });
+        if (migratingLegacyState && parsed.isWalkthrough && !parsed.isReferenceWalkthrough) {
+          const defaultWalkthrough = buildWalkthroughBoard();
+          const defaultNodes = new Map(defaultWalkthrough.nodes.map((node) => [node.id, node]));
+          const previousPositions = {
+            'wt-2-anchors': 560,
+            'wt-3-lines': 1120,
+            'wt-4-tasks': 1120,
+            'wt-5-finish': 1650
+          };
+          parsed.nodes.forEach((node) => {
+            const defaultNode = defaultNodes.get(node.id);
+            if (!defaultNode) return;
+            if (node.x === previousPositions[node.id]) node.x = defaultNode.x;
+            if (
+              node.id === 'wt-2-anchors' &&
+              node.content ===
+                'Drag from a blue edge dot (●) and drop anywhere onto another card—it snaps to the nearest existing anchor. Notice how this single right anchor branches out to two cards at once! Tap ⊕ to add anchors or hold/Shift-drag to slide them.'
+            ) {
+              node.content = defaultNode.content;
+            }
+          });
+        }
         parsed.connections = Array.isArray(parsed.connections) ? parsed.connections : [];
         return parsed;
       } catch (err) {
@@ -1383,6 +1533,10 @@
     }
 
     function transitionToStarterTemplate(confirmFirst = false) {
+      if (state.isReferenceWalkthrough) {
+        statusPill.textContent = 'Return to My Board before resetting the starter board.';
+        return;
+      }
       if (
         confirmFirst &&
         !confirm('Reset your board to the clean 3-card starter template? Your current cards will be replaced.')
@@ -1390,6 +1544,7 @@
         return;
       }
       recordUndoCheckpoint();
+      setSelectedAnchor(null);
       state = buildStarterTemplateBoard();
       closeDrawer();
       closeConnPopover();
@@ -1400,14 +1555,46 @@
     }
 
     function loadWalkthroughTemplate() {
+      const showReferenceMode = !state.isWalkthrough || Boolean(state.isReferenceWalkthrough);
+      if (!state.isWalkthrough && !stashBoardForReference()) return;
       recordUndoCheckpoint();
+      setSelectedAnchor(null);
       state = buildWalkthroughBoard();
+      state.isReferenceWalkthrough = showReferenceMode;
       closeDrawer();
       closeConnPopover();
       closeQuickHelp();
       applyCameraTransform();
       renderBoard();
       saveState('Loaded interactive walkthrough');
+    }
+
+    function restoreMyBoard() {
+      let backup = referenceBoardBackup;
+      if (!backup) {
+        try {
+          backup = readReferenceBoardBackup();
+        } catch (error) {
+          statusPill.textContent = 'Storage warning: Could not restore your board';
+          console.error('Unable to read the original board backup.', error);
+          return;
+        }
+      }
+      if (!backup) {
+        statusPill.textContent = 'Storage warning: Original board backup is unavailable';
+        return;
+      }
+
+      recordUndoCheckpoint();
+      setSelectedAnchor(null);
+      state = structuredClone(backup);
+      state.isReferenceWalkthrough = false;
+      closeDrawer();
+      closeConnPopover();
+      closeQuickHelp();
+      applyCameraTransform();
+      renderBoard();
+      saveState('Your board restored');
     }
 
     function updateCompletedDrawer() {
@@ -1718,7 +1905,40 @@
       };
       node.anchors.push(newAnc);
       renderBoard();
-      saveState('Added anchor port (hold/Shift-drag to slide)');
+      saveState('Added anchor port (tap to select and drag to slide)');
+    }
+
+    function deleteAnchorFromNode(nodeId, anchorId) {
+      const node = state.nodes.find((item) => item.id === nodeId);
+      if (!node || !Array.isArray(node.anchors)) return;
+      if (!node.anchors.some((anchor) => anchor.id === anchorId)) return;
+
+      const attachedConnections = state.connections.filter(
+        (connection) =>
+          (connection.fromNode === nodeId && connection.fromAnchor === anchorId) ||
+          (connection.toNode === nodeId && connection.toAnchor === anchorId)
+      );
+      const attachedDescription =
+        attachedConnections.length === 1
+          ? '1 attached connection'
+          : `${attachedConnections.length} attached connections`;
+      const confirmationMessage = attachedConnections.length
+        ? `Delete this anchor point and its ${attachedDescription}?`
+        : 'Delete this anchor point?';
+      if (!confirm(`${confirmationMessage}\n\nYou can undo this action with ↶ Undo.`)) return;
+
+      recordUndoCheckpoint();
+      node.anchors = node.anchors.filter((anchor) => anchor.id !== anchorId);
+      state.connections = state.connections.filter(
+        (connection) =>
+          !(
+            (connection.fromNode === nodeId && connection.fromAnchor === anchorId) ||
+            (connection.toNode === nodeId && connection.toAnchor === anchorId)
+          )
+      );
+      setSelectedAnchor(null);
+      renderBoard();
+      saveState(attachedConnections.length > 0 ? 'Anchor and connections removed' : 'Anchor removed');
     }
 
     function renderBoard() {
@@ -1780,7 +2000,7 @@
           portEl.className = 'anchor-port';
           portEl.dataset.nodeId = node.id;
           portEl.dataset.anchorId = anchor.id;
-          portEl.title = 'Drag to connect cards • Hold or Shift+Drag to slide along border';
+          portEl.title = 'Tap to select and drag to slide • Drag to connect • Hold ~300ms or Shift+drag to slide';
 
           positionPortElement(portEl, anchor, w, h);
 
@@ -1789,9 +2009,24 @@
             closeConnPopover();
             closeQuickHelp();
 
-            let mode = e.shiftKey ? 'slide' : 'connect';
+            const wasSelected =
+              selectedAnchor &&
+              selectedAnchor.nodeId === node.id &&
+              selectedAnchor.anchorId === anchor.id;
+            if (selectedAnchor && !wasSelected) {
+              setSelectedAnchor(null);
+            }
+
+            let mode = e.shiftKey ? 'slide' : wasSelected ? 'selected-pending' : 'connect';
             let holdTimer = null;
+            let holdElapsed = false;
             let checkpointSaved = false;
+            let didSlide = false;
+            const startTime = performance.now();
+            const startX = e.clientX;
+            const startY = e.clientY;
+            let hoveredTargetCard = null;
+            let hoveredSnapPortEl = null;
 
             const ensureCheckpoint = () => {
               if (!checkpointSaved) {
@@ -1799,24 +2034,6 @@
                 checkpointSaved = true;
               }
             };
-
-            if (!e.shiftKey) {
-              holdTimer = setTimeout(() => {
-                mode = 'slide';
-                ensureCheckpoint();
-                portEl.classList.add('sliding');
-                dragWirePreview.style.display = 'none';
-                statusPill.textContent = 'Sliding anchor along card border...';
-              }, 350);
-            } else {
-              ensureCheckpoint();
-              portEl.classList.add('sliding');
-            }
-
-            portEl.setPointerCapture(e.pointerId);
-            const sourceWorld = getAnchorWorldCoords(node, anchor);
-            let hoveredTargetCard = null;
-            let hoveredSnapPortEl = null;
 
             const clearSnapHighlights = () => {
               if (hoveredTargetCard) {
@@ -1829,22 +2046,65 @@
               }
             };
 
-            const onPortMove = (moveEvent) => {
-              const worldPt = clientToWorld(moveEvent.clientX, moveEvent.clientY);
-
-              if (holdTimer && Math.hypot(moveEvent.clientX - e.clientX, moveEvent.clientY - e.clientY) > 10) {
+            const beginSlide = () => {
+              mode = 'slide';
+              if (holdTimer) {
                 clearTimeout(holdTimer);
                 holdTimer = null;
               }
+              portEl.classList.add('sliding');
+              dragWirePreview.style.display = 'none';
+              clearSnapHighlights();
+              statusPill.textContent = 'Sliding anchor along card border...';
+            };
+
+            const slideAnchorTo = (clientX, clientY) => {
+              const worldPt = clientToWorld(clientX, clientY);
+              const perim = projectPointToCardPerimeter(node, worldPt.x, worldPt.y);
+              if (perim.edge === anchor.edge && Math.abs(perim.t - anchor.t) <= 0.001) return;
+              ensureCheckpoint();
+              didSlide = true;
+              anchor.edge = perim.edge;
+              anchor.t = perim.t;
+              updateCardPortsDOM(card, node);
+              renderConnections();
+            };
+
+            if (!e.shiftKey && !wasSelected) {
+              holdTimer = setTimeout(() => {
+                holdTimer = null;
+                holdElapsed = true;
+              }, 300);
+            }
+            if (e.shiftKey) {
+              portEl.classList.add('sliding');
+            }
+
+            portEl.setPointerCapture(e.pointerId);
+            const sourceWorld = getAnchorWorldCoords(node, anchor);
+
+            const onPortMove = (moveEvent) => {
+              const moved = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY);
+              if (mode === 'selected-pending' && moved >= 6) {
+                beginSlide();
+              } else if (mode === 'connect' && moved >= 6) {
+                if (holdElapsed) {
+                  beginSlide();
+                } else if (holdTimer) {
+                  clearTimeout(holdTimer);
+                  holdTimer = null;
+                }
+              }
+
+              const worldPt = clientToWorld(moveEvent.clientX, moveEvent.clientY);
 
               if (mode === 'slide') {
-                const perim = projectPointToCardPerimeter(node, worldPt.x, worldPt.y);
-                anchor.edge = perim.edge;
-                anchor.t = perim.t;
-                positionPortElement(portEl, anchor, node.width || baseW, node.height || DEFAULT_CARD_HEIGHT);
-                renderConnections();
+                if (moved < 6) return;
+                slideAnchorTo(moveEvent.clientX, moveEvent.clientY);
                 return;
               }
+
+              if (mode !== 'connect' || moved < 6) return;
 
               dragWirePreview.style.display = 'block';
               const midX = (sourceWorld.x + worldPt.x) / 2;
@@ -1874,18 +2134,45 @@
               }
             };
 
-            const onPortUp = (upEvent) => {
+            const onPortEnd = (upEvent, cancelled = false) => {
+              const duration = performance.now() - startTime;
+              const moved = Math.hypot(upEvent.clientX - startX, upEvent.clientY - startY);
+              if (!cancelled) {
+                if (
+                  (mode === 'selected-pending' || (mode === 'connect' && holdElapsed)) &&
+                  moved >= 6
+                ) {
+                  beginSlide();
+                }
+                if (mode === 'slide' && moved >= 6) {
+                  slideAnchorTo(upEvent.clientX, upEvent.clientY);
+                }
+              }
+
               if (holdTimer) clearTimeout(holdTimer);
               portEl.removeEventListener('pointermove', onPortMove);
               portEl.removeEventListener('pointerup', onPortUp);
+              portEl.removeEventListener('pointercancel', onPortCancel);
               portEl.classList.remove('sliding');
               dragWirePreview.style.display = 'none';
               clearSnapHighlights();
 
               if (mode === 'slide') {
-                saveState('Anchor position updated');
+                setSelectedAnchor(null);
+                if (didSlide) saveState('Anchor position updated');
                 return;
               }
+              if (cancelled) return;
+
+              if (duration < 220 && moved < 6) {
+                if (wasSelected) {
+                  setSelectedAnchor(null);
+                } else {
+                  setSelectedAnchor(node.id, anchor.id);
+                }
+                return;
+              }
+              if (mode !== 'connect') return;
 
               const elUnder = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
               const targetCardEl = elUnder ? elUnder.closest('.nexus-node') : null;
@@ -1921,8 +2208,12 @@
               }
             };
 
+            const onPortUp = (upEvent) => onPortEnd(upEvent);
+            const onPortCancel = (cancelEvent) => onPortEnd(cancelEvent, true);
+
             portEl.addEventListener('pointermove', onPortMove);
             portEl.addEventListener('pointerup', onPortUp);
+            portEl.addEventListener('pointercancel', onPortCancel);
           });
 
           card.appendChild(portEl);
@@ -2175,6 +2466,7 @@
       highlightOverlaps();
       updateCompletedDrawer();
       syncWalkthroughBanner();
+      syncSelectedAnchorUI();
     }
 
     function positionPortElement(portEl, anchor, w, h) {
@@ -2194,6 +2486,89 @@
       }
     }
 
+    function positionAnchorRemoveButton(button, node, anchor) {
+      const w = node.width || computeInitialCardWidth(node.title);
+      const h = node.height || DEFAULT_CARD_HEIGHT;
+      const t = Math.min(0.94, Math.max(0.06, anchor.t));
+      let left;
+      let top;
+
+      if (anchor.edge === 'top') {
+        left = w * t;
+        top = -24;
+      } else if (anchor.edge === 'bottom') {
+        left = w * t;
+        top = h + 24;
+      } else if (anchor.edge === 'left') {
+        left = -52;
+        top = h * t;
+      } else {
+        left = w + 52;
+        top = h * t;
+      }
+
+      button.style.left = `${left}px`;
+      button.style.top = `${top}px`;
+    }
+
+    function syncSelectedAnchorUI() {
+      document.querySelectorAll('.anchor-port.selected').forEach((portEl) => {
+        portEl.classList.remove('selected');
+      });
+      document.querySelectorAll('.anchor-remove-btn').forEach((button) => button.remove());
+      if (!selectedAnchor) return;
+
+      const node = state.nodes.find((item) => item.id === selectedAnchor.nodeId);
+      const anchor = node && (node.anchors || []).find((item) => item.id === selectedAnchor.anchorId);
+      const portEl = Array.from(document.querySelectorAll('.anchor-port')).find(
+        (item) =>
+          item.dataset.nodeId === selectedAnchor.nodeId &&
+          item.dataset.anchorId === selectedAnchor.anchorId
+      );
+      if (!node || !anchor || !portEl) {
+        selectedAnchor = null;
+        return;
+      }
+
+      portEl.classList.add('selected');
+      const cardEl = portEl.closest('.nexus-node');
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.className = 'anchor-remove-btn';
+      removeButton.dataset.nodeId = node.id;
+      removeButton.dataset.anchorId = anchor.id;
+      removeButton.textContent = 'Delete anchor';
+      removeButton.title = 'Delete this anchor point';
+      removeButton.setAttribute('aria-label', 'Delete this anchor point');
+      removeButton.addEventListener('pointerdown', (event) => event.stopPropagation());
+      removeButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        deleteAnchorFromNode(node.id, anchor.id);
+      });
+      positionAnchorRemoveButton(removeButton, node, anchor);
+      cardEl.appendChild(removeButton);
+    }
+
+    function setSelectedAnchor(nodeId, anchorId) {
+      selectedAnchor = nodeId && anchorId ? { nodeId, anchorId } : null;
+      syncSelectedAnchorUI();
+    }
+
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (
+          !selectedAnchor ||
+          event.target.closest('.anchor-port') ||
+          event.target.closest('.anchor-remove-btn')
+        ) {
+          return;
+        }
+        if (event.target.closest('#viewport')) setSelectedAnchor(null);
+      },
+      true
+    );
+
     function updateCardPortsDOM(cardEl, node) {
       const w = node.width || computeInitialCardWidth(node.title);
       const h = node.height || DEFAULT_CARD_HEIGHT;
@@ -2201,6 +2576,13 @@
         const portEl = cardEl.querySelector(`.anchor-port[data-anchor-id="${anc.id}"]`);
         if (portEl) positionPortElement(portEl, anc, w, h);
       });
+      const removeButton = cardEl.querySelector('.anchor-remove-btn');
+      if (removeButton) {
+        const selected = (node.anchors || []).find(
+          (anchor) => anchor.id === removeButton.dataset.anchorId
+        );
+        if (selected) positionAnchorRemoveButton(removeButton, node, selected);
+      }
     }
 
     function highlightOverlaps() {
@@ -2494,8 +2876,12 @@
     });
 
     // Walkthrough "Let's Begin" Button -> Transitions to Clean 3-Card Starter Board
-    document.getElementById('btn-lets-begin').addEventListener('click', () => {
-      transitionToStarterTemplate(false);
+    walkthroughCtaButton.addEventListener('click', () => {
+      if (state.isReferenceWalkthrough) {
+        restoreMyBoard();
+      } else {
+        transitionToStarterTemplate(false);
+      }
     });
 
     // Quick Help "?" Popover Listeners

@@ -2,6 +2,18 @@
 
 All notable changes to **NexusWeb** are documented in this file.
 
+## [v1.03.3] - 2026-12-07
+### Added
+- **Dual-Gesture Anchor Repositioning:** Tap an anchor port to select it, then drag to slide it around the card perimeter. Unselected ports still drag to connect; holding for about 300ms before dragging and `Shift+Drag` remain direct slide gestures.
+- **Anchor Port Removal:** Select an anchor and use the larger, labelled **Delete anchor** button. Deletion always requires confirmation; attached connections are removed with the anchor.
+- **Non-Destructive Walkthrough Reference Mode:** Replaying the walkthrough from an active board saves a deep copy in memory and under a separate local-storage backup key. **Back to My Board** restores the original cards, connections, and camera position; starter-board reset is blocked while viewing the reference.
+- **Pixel-Based Title Widths:** Measure title text using an offscreen canvas and size cards up to `540px`, preserving room for header controls. Existing non-resized cards recalculate their width on load, and the walkthrough layout keeps at least `160px` between columns.
+
+### Changed
+- **Versioned Persistence:** Updated the page title and version badge to v1.03.3 and moved board storage to `nexusweb_user_board_v1_03_3`, while retaining compatibility with v1.03.2 boards.
+
+---
+
 ## [v1.03.2] - 2026-12-07
 ### Added
 - **Two-Stage Progressive Onboarding:** Implemented a 5-card interactive walkthrough board demonstrating sequential flow (`Next Step`) and multi-link idea branching (`Branch Idea A` / `Branch Idea B` converging into `Wrap Up`) from shared anchor ports.
