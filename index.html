@@ -1,0 +1,2542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <title>NexusWeb v1.03.2 — Visual Workflow & Task Canvas</title>
+  <style>
+    /* ==========================================================================
+       1. BASE STYLES & THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --bg-canvas: #0f172a;
+      --bg-grid: rgba(148, 163, 184, 0.08);
+      --bg-toolbar: rgba(30, 41, 59, 0.94);
+      --bg-card: #1e293b;
+      --bg-card-hover: #253349;
+      --bg-pill: rgba(15, 23, 42, 0.65);
+      --border-subtle: rgba(148, 163, 184, 0.22);
+      --border-active: #38bdf8;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-purple: #a855f7;
+      --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.45), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      touch-action: none;
+    }
+
+    /* ==========================================================================
+       2. STREAMLINED TOP CONTROL BAR (WITH UNDO, QUICK HELP & RESET)
+       ========================================================================== */
+    #toolbar {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      background: var(--bg-toolbar);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      max-width: 97vw;
+      overflow-x: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding-right: 6px;
+      border-right: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .version-badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-blue);
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    button {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent-blue);
+      color: #0f172a;
+      border-color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #7dd3fc;
+    }
+
+    button.emerald {
+      background: var(--accent-emerald);
+      color: #052e16;
+      border-color: var(--accent-emerald);
+      font-weight: 700;
+    }
+
+    button.emerald:hover:not(:disabled) {
+      background: #34d399;
+    }
+
+    button.help-pill {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--accent-rose);
+      color: #fda4af;
+    }
+
+    .menu-badge {
+      background: var(--accent-emerald);
+      color: #052e16;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .zoom-readout {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      min-width: 40px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       3. WALKTHROUGH "LET'S BEGIN" FLOATING ACTION BAR
+       ========================================================================== */
+    #walkthrough-cta-bar {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 1100;
+      background: rgba(30, 41, 59, 0.96);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      backdrop-filter: blur(12px);
+      max-width: calc(100vw - 32px);
+    }
+
+    #walkthrough-cta-bar.visible {
+      display: flex;
+    }
+
+    .wt-cta-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .wt-cta-text strong {
+      font-size: 0.84rem;
+      color: var(--text-primary);
+    }
+
+    .wt-cta-text span {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       4. QUICK-HELP TOOLTIP POPOVER (FROM TOP "?" BUTTON)
+       ========================================================================== */
+    #quick-help-popover {
+      position: fixed;
+      top: 62px;
+      right: 16px;
+      z-index: 1750;
+      width: 315px;
+      max-width: calc(100vw - 24px);
+      background: #1e293b;
+      border: 1px solid var(--border-active);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #quick-help-popover.open {
+      display: flex;
+    }
+
+    .qh-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 8px;
+    }
+
+    .qh-header h3 {
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    .qh-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .qh-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qh-badge {
+      min-width: 30px;
+      height: 24px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 0.78rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       5. SLIDE-OVER WORKSPACE DRAWER (GUIDE FIRST, COMPLETED TASKS & TOOLS)
+       ========================================================================== */
+    #drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1500;
+      background: rgba(2, 6, 23, 0.55);
+      backdrop-filter: blur(3px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    #drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #side-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 345px;
+      max-width: 88vw;
+      z-index: 1600;
+      background: #1e293b;
+      border-right: 1px solid var(--border-subtle);
+      box-shadow: 20px 0 40px rgba(0, 0, 0, 0.55);
+      transform: translateX(-102%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    #side-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-header h2 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .drawer-guide-banner {
+      margin: 12px 14px 4px 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .drawer-guide-banner span {
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .drawer-tabs {
+      display: flex;
+      margin-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.35);
+    }
+
+    .drawer-tab {
+      flex: 1;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      justify-content: center;
+    }
+
+    .drawer-tab.active {
+      color: var(--accent-blue);
+      border-bottom-color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .drawer-panel {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .drawer-panel.active {
+      display: flex;
+    }
+
+    .completed-item {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--accent-emerald);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .completed-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .completed-item-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .completed-item-notes {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+
+    .completed-item-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .tool-card {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tool-card h3 {
+      font-size: 0.85rem;
+      color: var(--text-primary);
+    }
+
+    .tool-card p {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* ==========================================================================
+       6. INFINITE CANVAS & PAN/ZOOM WORLD LAYER
+       ========================================================================== */
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: grab;
+      background-image:
+        linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    #viewport.panning {
+      cursor: grabbing;
+    }
+
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    #connections-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 10000px;
+      height: 10000px;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .conn-hit-area {
+      pointer-events: stroke;
+      cursor: pointer;
+    }
+
+    .conn-pill-group {
+      pointer-events: all;
+      cursor: pointer;
+    }
+
+    .conn-pill-bg {
+      fill: #0f172a;
+      stroke: rgba(56, 189, 248, 0.65);
+      stroke-width: 1.3;
+      transition: fill 0.15s ease, stroke 0.15s ease;
+    }
+
+    .conn-pill-group:hover .conn-pill-bg {
+      fill: #1e293b;
+      stroke: #38bdf8;
+    }
+
+    .conn-pill-text {
+      fill: #f1f5f9;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      text-anchor: middle;
+      dominant-baseline: central;
+      user-select: none;
+    }
+
+    /* ==========================================================================
+       7. NEXUS CARDS (DYNAMIC TITLE-AWARE WIDTH) & MOVABLE ANCHOR PORTS
+       ========================================================================== */
+    .nexus-node {
+      position: absolute;
+      width: 310px;
+      height: 175px;
+      min-width: 250px;
+      min-height: 135px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .nexus-node:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .nexus-node.drop-target {
+      border-color: var(--accent-emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35), var(--shadow-card);
+    }
+
+    .nexus-node.overlapping {
+      border-color: var(--accent-amber);
+    }
+
+    .nexus-node.pinned {
+      cursor: default;
+      border-style: dashed;
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .nexus-node.completed {
+      opacity: 0.75;
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .nexus-node.completed .node-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .node-header {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 14px 14px 0 0;
+    }
+
+    .drag-grip {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      letter-spacing: -1px;
+      padding: 2px 2px;
+      opacity: 0.75;
+      flex-shrink: 0;
+    }
+
+    .nexus-node.pinned .drag-grip {
+      opacity: 0.25;
+    }
+
+    .node-tag {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    /* Option A: Inset Pill Box Title Field */
+    .node-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--bg-pill);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+      padding: 4px 10px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .node-title::placeholder {
+      color: var(--accent-blue);
+      font-weight: 500;
+      font-size: 0.75rem;
+      opacity: 0.85;
+    }
+
+    .node-title:focus {
+      border-color: var(--accent-blue);
+      background: rgba(15, 23, 42, 0.9);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28);
+    }
+
+    .node-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 4px 5px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+    }
+
+    .icon-btn.btn-add-anchor {
+      color: var(--accent-blue);
+    }
+
+    .icon-btn.active-done {
+      color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    .icon-btn.active-pin {
+      color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .icon-btn.btn-reset-size {
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+
+    .node-body {
+      padding: 10px 12px 14px 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      position: relative;
+    }
+
+    .node-content {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.83rem;
+      line-height: 1.45;
+      cursor: text;
+    }
+
+    .node-content:focus {
+      color: var(--text-primary);
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      width: 18px;
+      height: 18px;
+      cursor: nwse-resize;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 3px;
+      opacity: 0.55;
+    }
+
+    .resize-handle::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--text-secondary);
+      border-bottom: 2px solid var(--text-secondary);
+      border-radius: 0 0 2px 0;
+    }
+
+    .resize-handle:hover {
+      opacity: 1;
+    }
+
+    .anchor-port {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 2.5px solid var(--accent-blue);
+      transform: translate(-50%, -50%);
+      cursor: crosshair;
+      z-index: 20;
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.85);
+      transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .anchor-port:hover,
+    .anchor-port.snap-highlight {
+      transform: translate(-50%, -50%) scale(1.32);
+      background: var(--accent-blue);
+      border-color: #ffffff;
+    }
+
+    .anchor-port.sliding {
+      cursor: grabbing;
+      background: var(--accent-amber);
+      border-color: #ffffff;
+      transform: translate(-50%, -50%) scale(1.35);
+    }
+
+    /* ==========================================================================
+       8. CONNECTION EDITOR POPOVER & FULL TUTORIAL MODAL
+       ========================================================================== */
+    #conn-popover {
+      position: fixed;
+      z-index: 1800;
+      background: #1e293b;
+      border: 1px solid var(--border-active);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.6);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      width: 230px;
+    }
+
+    #conn-popover.open {
+      display: flex;
+    }
+
+    #conn-label-input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 6px 9px;
+      color: var(--text-primary);
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    #conn-label-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .conn-popover-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: space-between;
+    }
+
+    #tutorial-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #tutorial-backdrop.open {
+      display: flex;
+    }
+
+    .tutorial-card {
+      background: #1e293b;
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+      max-width: 530px;
+      width: 100%;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tutorial-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+    }
+
+    .tutorial-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .tutorial-list li strong {
+      color: var(--text-primary);
+    }
+
+    #status-pill {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 900;
+      background: var(--bg-toolbar);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      #toolbar {
+        top: 10px;
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      .brand span:not(.version-badge) {
+        display: none;
+      }
+      button {
+        padding: 6px 7px;
+        font-size: 0.76rem;
+      }
+      #walkthrough-cta-bar {
+        bottom: 50px;
+        right: 12px;
+        left: 12px;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================================================
+       STREAMLINED TOP CONTROL BAR (WITH UNDO, QUICK HELP "?" & RESET)
+       ========================================================================== -->
+  <header id="toolbar">
+    <button id="btn-open-drawer" title="Open Workspace Menu, Guide & Completed Checklist">
+      ☰ Menu <span id="completed-count-badge" class="menu-badge">0</span>
+    </button>
+    <div class="brand">
+      <span>NexusWeb</span>
+      <span class="version-badge">v1.03.2</span>
+    </div>
+    <button id="btn-add-node" class="primary">+ New Card</button>
+    <button id="btn-undo" title="Undo last board change" disabled>↶ Undo</button>
+    <button id="btn-zoom-out" title="Zoom Out">-</button>
+    <span id="zoom-readout" class="zoom-readout">100%</span>
+    <button id="btn-zoom-in" title="Zoom In">+</button>
+    <button id="btn-reset-view" title="Center Camera">Center</button>
+    <button id="btn-quick-help" class="help-pill" title="Quick Icon & Gesture Legend">?</button>
+    <button id="btn-reset-default" class="danger" title="Reset board to clean starter template">Reset</button>
+  </header>
+
+  <!-- ==========================================================================
+       WALKTHROUGH "LET'S BEGIN" TRANSITION BAR
+       ========================================================================== -->
+  <div id="walkthrough-cta-bar" role="region" aria-label="Walkthrough completion">
+    <div class="wt-cta-text">
+      <strong>Interactive Walkthrough</strong>
+      <span>Explore the flow above, then launch your clean starter board.</span>
+    </div>
+    <button id="btn-lets-begin" class="emerald">Let's Begin →</button>
+  </div>
+
+  <!-- ==========================================================================
+       QUICK-HELP ICON LEGEND POPOVER (TRIGGERED FROM TOP "?" BUTTON)
+       ========================================================================== -->
+  <div id="quick-help-popover" role="dialog" aria-label="Quick Icon Legend">
+    <div class="qh-header">
+      <h3>Quick Icon & Control Guide</h3>
+      <button id="btn-close-quick-help" aria-label="Close quick help">✕</button>
+    </div>
+    <div class="qh-grid">
+      <div class="qh-row"><span class="qh-badge">●</span><span><strong>Blue Edge Dot:</strong> Drag to any card to connect; hold/Shift-drag to slide along border.</span></div>
+      <div class="qh-row"><span class="qh-badge" style="color:var(--accent-blue);">⊕</span><span><strong>Add Anchor Port:</strong> Places an extra connection anchor on the card's edge.</span></div>
+      <div class="qh-row"><span class="qh-badge" style="color:var(--accent-emerald);">✓</span><span><strong>Complete Task:</strong> Checks off card and files it under Completed in ☰ Menu.</span></div>
+      <div class="qh-row"><span class="qh-badge" style="color:var(--accent-amber);">📌</span><span><strong>Pin / Lock:</strong> Freezes card position on the canvas and during Declutter.</span></div>
+      <div class="qh-row"><span class="qh-badge" style="color:var(--accent-blue);">↺</span><span><strong>Reset Card Size:</strong> Appears after resizing; snaps card back to default size.</span></div>
+      <div class="qh-row"><span class="qh-badge">•••</span><span><strong>Line Pill:</strong> Tap any link's center pill to label, flip arrow, or Unlink.</span></div>
+    </div>
+    <button id="btn-open-full-guide" class="primary" style="justify-content:center;">Open Full Interactive Guide</button>
+  </div>
+
+  <!-- ==========================================================================
+       SLIDE-OVER WORKSPACE DRAWER (GUIDE FIRST, COMPLETED TASKS & TOOLS)
+       ========================================================================== -->
+  <div id="drawer-backdrop"></div>
+  <aside id="side-drawer" aria-label="Workspace Menu">
+    <div class="drawer-header">
+      <h2>NexusWeb Menu</h2>
+      <button id="btn-close-drawer" aria-label="Close menu">✕</button>
+    </div>
+
+    <div class="drawer-guide-banner">
+      <span>Need a walkthrough?</span>
+      <button id="btn-help" class="primary">? Guide & Icons</button>
+    </div>
+
+    <div class="drawer-tabs">
+      <button class="drawer-tab active" data-tab="completed">Completed (<span id="tab-completed-count">0</span>)</button>
+      <button class="drawer-tab" data-tab="tools">Board Tools</button>
+    </div>
+
+    <div id="panel-completed" class="drawer-panel active"></div>
+
+    <div id="panel-tools" class="drawer-panel">
+      <div class="tool-card">
+        <h3>Replay Interactive Walkthrough</h3>
+        <p>Load the 5-card visual walkthrough showing multi-link branching, anchor ports, and task tools.</p>
+        <button id="btn-replay-walkthrough">Load Walkthrough Board</button>
+      </div>
+      <div class="tool-card">
+        <h3>Auto-Arrange Board</h3>
+        <p>Gently separates overlapping cards while keeping pinned (📌) cards locked in place.</p>
+        <button id="btn-auto-arrange">Declutter Overlapping Cards</button>
+      </div>
+      <div class="tool-card">
+        <h3>Reset to Starter Template</h3>
+        <p>Clears the current board and loads a clean 3-card workspace ready for your own project.</p>
+        <button id="btn-drawer-reset" class="danger">Reset Starter Board</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==========================================================================
+       CANVAS WORKSPACE
+       ========================================================================== -->
+  <main id="viewport">
+    <div id="world">
+      <svg id="connections-layer">
+        <defs>
+          <marker id="arrow-head" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 1 L 7 4 L 0 7 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrow-head-preview" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 1 L 7 4 L 0 7 z" fill="#10b981" />
+          </marker>
+        </defs>
+        <g id="connections-group"></g>
+        <path id="drag-wire-preview" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5,5" fill="none" marker-end="url(#arrow-head-preview)" style="display:none;" />
+      </svg>
+      <div id="nodes-container"></div>
+    </div>
+  </main>
+
+  <!-- ==========================================================================
+       CONNECTION LINE EDITOR POPOVER (LABEL, FLIP DIRECTION, UNLINK)
+       ========================================================================== -->
+  <div id="conn-popover" role="dialog" aria-label="Edit connection">
+    <input id="conn-label-input" type="text" placeholder="Link label (e.g. Next Step)..." />
+    <div class="conn-popover-actions">
+      <button id="btn-conn-flip" title="Reverse arrow direction">⇄ Flip</button>
+      <button id="btn-conn-unlink" class="danger" title="Remove connection">Unlink ✕</button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       FULL INTERACTIVE GUIDE MODAL
+       ========================================================================== -->
+  <div id="tutorial-backdrop" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+    <div class="tutorial-card">
+      <div class="tutorial-header">
+        <h2 id="tutorial-title">NexusWeb v1.03.2 — Complete Guide</h2>
+        <button id="btn-close-tutorial" aria-label="Close guide">✕</button>
+      </div>
+      <ul class="tutorial-list">
+        <li><strong>Canvas & Cards:</strong> Drag empty space to pan; pinch or scroll to zoom. Drag any unlocked card by its header or edge to move. Tap the recessed <strong>pill box</strong> to edit its title without altering your notes below.</li>
+        <li><strong>Multi-Link Anchor Ports (● & ⊕):</strong> Drag from any blue edge dot and drop <em>anywhere</em> onto another card—it snaps to the nearest pre-existing anchor. One anchor can branch out to multiple cards like an idea map. Tap <strong>⊕</strong> to add extra anchors, and <strong>hold / Shift+drag</strong> an anchor to slide it along the border.</li>
+        <li><strong>Edit or Unlink Connections (•••):</strong> Tap the pill badge in the middle of any connection line to label the relationship, flip its arrow direction, or <strong>Unlink</strong>.</li>
+        <li><strong>To-Do Checkoff (✓) & Menu (☰):</strong> Tap <strong>✓</strong> to check off completed cards, then open <strong>☰ Menu</strong> to review or restore them anytime.</li>
+        <li><strong>Pin (📌), Pinch-Resize (↺) & Undo (↶):</strong> Pin cards to lock them in place; pinch two fingers on a card (or drag its bottom-right corner) to resize, tap <strong>↺</strong> to restore default size, and use <strong>↶ Undo</strong> to step backward.</li>
+      </ul>
+      <div style="display:flex; justify-content:flex-end;">
+        <button id="btn-got-it" class="primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       STATUS INDICATOR
+       ========================================================================== -->
+  <div id="status-pill">Saved locally to your browser</div>
+
+  <script>
+    /* ==========================================================================
+       1. APPLICATION STATE, DYNAMIC WIDTH SIZING & TWO-STAGE BOARDS
+       ========================================================================== */
+    const STORAGE_KEY = 'nexusweb_user_board_v1_03_2';
+
+    const MIN_CARD_WIDTH = 285;
+    const MAX_INITIAL_CARD_WIDTH = 440;
+    const DEFAULT_CARD_HEIGHT = 175;
+    const MAX_UNDO_HISTORY = 30;
+    const TAG_COLORS = ['#38bdf8', '#10b981', '#f59e0b', '#a855f7', '#f43f5e'];
+
+    /* Calculates an initial width tailored to the card's title length so the
+       Option A inset pill box never clips or crowds out header buttons. */
+    function computeInitialCardWidth(title = '') {
+      const cleanLen = String(title || '').trim().length;
+      if (cleanLen === 0) return MIN_CARD_WIDTH;
+      // ~7.6px per character + 155px allowance for grip, color dot, pill padding & action icons
+      const estimated = Math.round(cleanLen * 7.6 + 155);
+      return Math.min(MAX_INITIAL_CARD_WIDTH, Math.max(MIN_CARD_WIDTH, estimated));
+    }
+
+    /* Stage 1: Progressive 5-Card Interactive Walkthrough Board
+       - Card 1 introduces card creation & navigation -> links to Card 2 ("Next Step")
+       - Card 2 demonstrates multi-link idea branching from a single shared anchor ->
+         branches simultaneously to Card 3 ("Branch Idea A") and Card 4 ("Branch Idea B")
+       - Card 3 & Card 4 converge into Card 5 ("Wrap Up") to show multi-input flow */
+    function buildWalkthroughBoard() {
+      const c1Title = '1. Start Here: Creating Cards';
+      const c2Title = '2. Anchor Ports & Multi-Linking';
+      const c3Title = '3. Line Labels & Unlinking';
+      const c4Title = '4. To-Do Checkoff & Pinning';
+      const c5Title = '5. Resize (↺), Undo & Begin';
+
+      return {
+        isWalkthrough: true,
+        camera: { x: 35, y: 78, scale: 0.86 },
+        nodes: [
+          {
+            id: 'wt-1-start',
+            x: 30,
+            y: 170,
+            width: computeInitialCardWidth(c1Title),
+            height: 185,
+            title: c1Title,
+            content: 'Click "+ New Card" at the top to add cards anytime. Drag any card edge to move it, or tap the dark pill box above to edit a topic without touching your notes.',
+            color: '#38bdf8',
+            pinned: false,
+            completed: false,
+            isNew: false,
+            anchors: [
+              { id: 'anc-wt1-r', edge: 'right', t: 0.5 }
+            ]
+          },
+          {
+            id: 'wt-2-anchors',
+            x: 560,
+            y: 170,
+            width: computeInitialCardWidth(c2Title),
+            height: 195,
+            title: c2Title,
+            content: 'Drag from a blue edge dot (●) and drop anywhere onto another card—it snaps to the nearest existing anchor. Notice how this single right anchor branches out to two cards at once! Tap ⊕ to add anchors or hold/Shift-drag to slide them.',
+            color: '#10b981',
+            pinned: false,
+            completed: false,
+            isNew: false,
+            anchors: [
+              { id: 'anc-wt2-l', edge: 'left', t: 0.5 },
+              { id: 'anc-wt2-r', edge: 'right', t: 0.5 }
+            ]
+          },
+          {
+            id: 'wt-3-lines',
+            x: 1120,
+            y: 35,
+            width: computeInitialCardWidth(c3Title),
+            height: 185,
+            title: c3Title,
+            content: 'Every connection line carries an interactive pill badge in the center. Tap any label pill (like "Branch Idea A") to rename the relationship, flip its arrow direction, or Unlink.',
+            color: '#a855f7',
+            pinned: false,
+            completed: false,
+            isNew: false,
+            anchors: [
+              { id: 'anc-wt3-l', edge: 'left', t: 0.5 },
+              { id: 'anc-wt3-r', edge: 'right', t: 0.5 }
+            ]
+          },
+          {
+            id: 'wt-4-tasks',
+            x: 1120,
+            y: 315,
+            width: computeInitialCardWidth(c4Title),
+            height: 185,
+            title: c4Title,
+            content: 'Using NexusWeb as a task board? Tap ✓ to mark items done and review them inside "☰ Menu". Tap 📌 to lock key cards in place so Declutter keeps them anchored.',
+            color: '#f59e0b',
+            pinned: false,
+            completed: false,
+            isNew: false,
+            anchors: [
+              { id: 'anc-wt4-l', edge: 'left', t: 0.5 },
+              { id: 'anc-wt4-r', edge: 'right', t: 0.5 }
+            ]
+          },
+          {
+            id: 'wt-5-finish',
+            x: 1650,
+            y: 170,
+            width: computeInitialCardWidth(c5Title),
+            height: 190,
+            title: c5Title,
+            content: 'Pinch two fingers on a card (or drag its bottom-right corner) to resize, and tap ↺ to restore default size. Ready for your own board? Click "Let\'s Begin →" in the bottom corner!',
+            color: '#f43f5e',
+            pinned: false,
+            completed: false,
+            isNew: false,
+            anchors: [
+              { id: 'anc-wt5-l', edge: 'left', t: 0.5 }
+            ]
+          }
+        ],
+        connections: [
+          {
+            id: 'conn-wt-1',
+            fromNode: 'wt-1-start',
+            fromAnchor: 'anc-wt1-r',
+            toNode: 'wt-2-anchors',
+            toAnchor: 'anc-wt2-l',
+            label: 'Next Step'
+          },
+          {
+            id: 'conn-wt-2a',
+            fromNode: 'wt-2-anchors',
+            fromAnchor: 'anc-wt2-r',
+            toNode: 'wt-3-lines',
+            toAnchor: 'anc-wt3-l',
+            label: 'Branch Idea A'
+          },
+          {
+            id: 'conn-wt-2b',
+            fromNode: 'wt-2-anchors',
+            fromAnchor: 'anc-wt2-r',
+            toNode: 'wt-4-tasks',
+            toAnchor: 'anc-wt4-l',
+            label: 'Branch Idea B'
+          },
+          {
+            id: 'conn-wt-3',
+            fromNode: 'wt-3-lines',
+            fromAnchor: 'anc-wt3-r',
+            toNode: 'wt-5-finish',
+            toAnchor: 'anc-wt5-l',
+            label: 'Converge'
+          },
+          {
+            id: 'conn-wt-4',
+            fromNode: 'wt-4-tasks',
+            fromAnchor: 'anc-wt4-r',
+            toNode: 'wt-5-finish',
+            toAnchor: 'anc-wt5-l',
+            label: 'Wrap Up'
+          }
+        ]
+      };
+    }
+
+    /* Stage 2: Clean 3-Card Starter Workspace Template loaded when user clicks "Let's Begin" */
+    function buildStarterTemplateBoard() {
+      const t1 = 'Core Idea / Objective';
+      const t2 = 'Action Step 1';
+      const t3 = 'Supporting Note';
+
+      return {
+        isWalkthrough: false,
+        camera: { x: 60, y: 95, scale: 1 },
+        nodes: [
+          {
+            id: 'starter-1',
+            x: 40,
+            y: 130,
+            width: computeInitialCardWidth(t1),
+            height: DEFAULT_CARD_HEIGHT,
+            title: t1,
+            content: 'Tap the pill title above to rename your main goal, then write your key thoughts here.',
+            color: '#38bdf8',
+            pinned: false,
+            completed: false,
+            isNew: false,
+            anchors: [
+              { id: 'anc-st1-r', edge: 'right', t: 0.5 }
+            ]
+          },
+          {
+            id: 'starter-2',
+            x: 520,
+            y: 35,
+            width: computeInitialCardWidth(t2),
+            height: DEFAULT_CARD_HEIGHT,
+            title: t2,
+            content: 'Check off ✓ when complete, or branch additional cards from the anchor ports.',
+            color: '#10b981',
+            pinned: false,
+            completed: false,
+            isNew: false,
+            anchors: [
+              { id: 'anc-st2-l', edge: 'left', t: 0.5 }
+            ]
+          },
+          {
+            id: 'starter-3',
+            x: 520,
+            y: 265,
+            width: computeInitialCardWidth(t3),
+            height: DEFAULT_CARD_HEIGHT,
+            title: t3,
+            content: 'Use "+ New Card" in the top bar to expand your workspace.',
+            color: '#a855f7',
+            pinned: false,
+            completed: false,
+            isNew: false,
+            anchors: [
+              { id: 'anc-st3-l', edge: 'left', t: 0.5 }
+            ]
+          }
+        ],
+        connections: [
+          {
+            id: 'conn-st-1',
+            fromNode: 'starter-1',
+            fromAnchor: 'anc-st1-r',
+            toNode: 'starter-2',
+            toAnchor: 'anc-st2-l',
+            label: 'Next Step'
+          },
+          {
+            id: 'conn-st-2',
+            fromNode: 'starter-1',
+            fromAnchor: 'anc-st1-r',
+            toNode: 'starter-3',
+            toAnchor: 'anc-st3-l',
+            label: 'Related'
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let undoStack = [];
+    let activeConnIdForPopover = null;
+
+    // DOM References
+    const viewport = document.getElementById('viewport');
+    const world = document.getElementById('world');
+    const nodesContainer = document.getElementById('nodes-container');
+    const connectionsGroup = document.getElementById('connections-group');
+    const dragWirePreview = document.getElementById('drag-wire-preview');
+    const zoomReadout = document.getElementById('zoom-readout');
+    const statusPill = document.getElementById('status-pill');
+    const btnUndo = document.getElementById('btn-undo');
+    const walkthroughCtaBar = document.getElementById('walkthrough-cta-bar');
+    const sideDrawer = document.getElementById('side-drawer');
+    const drawerBackdrop = document.getElementById('drawer-backdrop');
+    const panelCompleted = document.getElementById('panel-completed');
+    const completedCountBadge = document.getElementById('completed-count-badge');
+    const tabCompletedCount = document.getElementById('tab-completed-count');
+    const connPopover = document.getElementById('conn-popover');
+    const connLabelInput = document.getElementById('conn-label-input');
+    const quickHelpPopover = document.getElementById('quick-help-popover');
+    const tutorialBackdrop = document.getElementById('tutorial-backdrop');
+
+    /* ==========================================================================
+       2. PERSISTENCE, UNDO HISTORY, WALKTHROUGH TRANSITION & DRAWER MENU
+       ========================================================================== */
+    function cloneBoardSnapshot() {
+      return structuredClone({
+        isWalkthrough: Boolean(state.isWalkthrough),
+        nodes: state.nodes,
+        connections: state.connections
+      });
+    }
+
+    function recordUndoCheckpoint() {
+      undoStack.push(cloneBoardSnapshot());
+      if (undoStack.length > MAX_UNDO_HISTORY) {
+        undoStack.shift();
+      }
+      syncUndoButton();
+    }
+
+    function syncUndoButton() {
+      btnUndo.disabled = undoStack.length === 0;
+    }
+
+    function syncWalkthroughBanner() {
+      walkthroughCtaBar.classList.toggle('visible', Boolean(state.isWalkthrough));
+    }
+
+    function performUndo() {
+      if (undoStack.length === 0) return;
+      const previous = undoStack.pop();
+      state.isWalkthrough = Boolean(previous.isWalkthrough);
+      state.nodes = previous.nodes;
+      state.connections = previous.connections;
+      closeConnPopover();
+      syncUndoButton();
+      syncWalkthroughBanner();
+      renderBoard();
+      saveState('Undid last change');
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildWalkthroughBoard();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.nodes)) {
+          return buildWalkthroughBoard();
+        }
+        parsed.nodes.forEach((n) => {
+          n.baseWidth = n.baseWidth || computeInitialCardWidth(n.title);
+          n.width = n.width || n.baseWidth;
+          n.height = n.height || DEFAULT_CARD_HEIGHT;
+          n.pinned = Boolean(n.pinned);
+          n.completed = Boolean(n.completed);
+          n.isNew = Boolean(n.isNew);
+          if (!Array.isArray(n.anchors) || n.anchors.length === 0) {
+            n.anchors = [{ id: 'anc-' + n.id + '-1', edge: 'right', t: 0.5 }];
+          }
+        });
+        parsed.connections = Array.isArray(parsed.connections) ? parsed.connections : [];
+        return parsed;
+      } catch (err) {
+        return buildWalkthroughBoard();
+      }
+    }
+
+    function saveState(message = 'Saved locally to your browser') {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        statusPill.textContent = message;
+      } catch (err) {
+        statusPill.textContent = 'Storage warning: Unable to save';
+      }
+      updateCompletedDrawer();
+      syncWalkthroughBanner();
+    }
+
+    function transitionToStarterTemplate(confirmFirst = false) {
+      if (
+        confirmFirst &&
+        !confirm('Reset your board to the clean 3-card starter template? Your current cards will be replaced.')
+      ) {
+        return;
+      }
+      recordUndoCheckpoint();
+      state = buildStarterTemplateBoard();
+      closeDrawer();
+      closeConnPopover();
+      closeQuickHelp();
+      applyCameraTransform();
+      renderBoard();
+      saveState('Starter board ready');
+    }
+
+    function loadWalkthroughTemplate() {
+      recordUndoCheckpoint();
+      state = buildWalkthroughBoard();
+      closeDrawer();
+      closeConnPopover();
+      closeQuickHelp();
+      applyCameraTransform();
+      renderBoard();
+      saveState('Loaded interactive walkthrough');
+    }
+
+    function updateCompletedDrawer() {
+      const completedNodes = state.nodes.filter((n) => n.completed);
+      completedCountBadge.textContent = completedNodes.length;
+      tabCompletedCount.textContent = completedNodes.length;
+
+      if (completedNodes.length === 0) {
+        panelCompleted.innerHTML = `
+          <div class="tool-card">
+            <h3>No completed items yet</h3>
+            <p>Tap the <strong>✓</strong> checkmark on any card header to mark tasks or ideas complete. They will appear here for easy review.</p>
+          </div>
+        `;
+        return;
+      }
+
+      panelCompleted.innerHTML = '';
+      completedNodes.forEach((node) => {
+        const item = document.createElement('div');
+        item.className = 'completed-item';
+        item.innerHTML = `
+          <div class="completed-item-top">
+            <div class="completed-item-title">
+              <span class="node-tag" style="background:${node.color}; cursor:default;"></span>
+              <span>${escapeHtml(node.title || 'Untitled Card')}</span>
+            </div>
+          </div>
+          ${node.content ? `<div class="completed-item-notes">${escapeHtml(node.content)}</div>` : ''}
+          <div class="completed-item-actions">
+            <button class="btn-restore-task">↩ Restore Active</button>
+            <button class="danger btn-delete-task">Delete</button>
+          </div>
+        `;
+
+        item.querySelector('.btn-restore-task').addEventListener('click', () => {
+          recordUndoCheckpoint();
+          node.completed = false;
+          renderBoard();
+          saveState('Restored card to active');
+        });
+
+        item.querySelector('.btn-delete-task').addEventListener('click', () => {
+          deleteNodeById(node.id);
+        });
+
+        panelCompleted.appendChild(item);
+      });
+    }
+
+    function openDrawer(tabName = 'completed') {
+      closeQuickHelp();
+      closeConnPopover();
+      updateCompletedDrawer();
+      sideDrawer.classList.add('open');
+      drawerBackdrop.classList.add('open');
+      switchDrawerTab(tabName);
+    }
+
+    function closeDrawer() {
+      sideDrawer.classList.remove('open');
+      drawerBackdrop.classList.remove('open');
+    }
+
+    function switchDrawerTab(tabName) {
+      document.querySelectorAll('.drawer-tab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.drawer-panel').forEach((panel) => {
+        panel.classList.toggle('active', panel.id === `panel-${tabName}`);
+      });
+    }
+
+    function toggleQuickHelp() {
+      closeConnPopover();
+      quickHelpPopover.classList.toggle('open');
+    }
+
+    function closeQuickHelp() {
+      quickHelpPopover.classList.remove('open');
+    }
+
+    function openTutorial() {
+      closeDrawer();
+      closeQuickHelp();
+      tutorialBackdrop.classList.add('open');
+    }
+
+    function closeTutorial() {
+      tutorialBackdrop.classList.remove('open');
+    }
+
+    /* ==========================================================================
+       3. ANCHOR PORT GEOMETRY & NEAREST-ANCHOR SNAPPING HELPERS
+       ========================================================================== */
+    function getAnchorWorldCoords(node, anchor) {
+      const w = node.width || computeInitialCardWidth(node.title);
+      const h = node.height || DEFAULT_CARD_HEIGHT;
+      const t = Math.min(0.94, Math.max(0.06, anchor.t));
+
+      switch (anchor.edge) {
+        case 'top':
+          return { x: node.x + w * t, y: node.y };
+        case 'bottom':
+          return { x: node.x + w * t, y: node.y + h };
+        case 'left':
+          return { x: node.x, y: node.y + h * t };
+        case 'right':
+        default:
+          return { x: node.x + w, y: node.y + h * t };
+      }
+    }
+
+    function projectPointToCardPerimeter(node, wx, wy) {
+      const w = node.width || computeInitialCardWidth(node.title);
+      const h = node.height || DEFAULT_CARD_HEIGHT;
+      const clampT = (val) => Math.min(0.92, Math.max(0.08, val));
+
+      const candidates = [
+        { edge: 'top', t: clampT((wx - node.x) / w), px: Math.min(node.x + w, Math.max(node.x, wx)), py: node.y },
+        { edge: 'bottom', t: clampT((wx - node.x) / w), px: Math.min(node.x + w, Math.max(node.x, wx)), py: node.y + h },
+        { edge: 'left', t: clampT((wy - node.y) / h), px: node.x, py: Math.min(node.y + h, Math.max(node.y, wy)) },
+        { edge: 'right', t: clampT((wy - node.y) / h), px: node.x + w, py: Math.min(node.y + h, Math.max(node.y, wy)) }
+      ];
+
+      let best = candidates[0];
+      let bestDist = Infinity;
+      for (const c of candidates) {
+        const d = Math.hypot(wx - c.px, wy - c.py);
+        if (d < bestDist) {
+          bestDist = d;
+          best = c;
+        }
+      }
+      return { edge: best.edge, t: Number(best.t.toFixed(3)) };
+    }
+
+    function resolveTargetAnchor(targetNode, sourcePos, dropWorldPos) {
+      if (Array.isArray(targetNode.anchors) && targetNode.anchors.length > 0) {
+        let nearest = targetNode.anchors[0];
+        let minDist = Infinity;
+
+        targetNode.anchors.forEach((anc) => {
+          const pos = getAnchorWorldCoords(targetNode, anc);
+          const dist = Math.hypot(pos.x - sourcePos.x, pos.y - sourcePos.y);
+          if (dist < minDist) {
+            minDist = dist;
+            nearest = anc;
+          }
+        });
+
+        return nearest;
+      }
+
+      const perim = projectPointToCardPerimeter(
+        targetNode,
+        dropWorldPos ? dropWorldPos.x : sourcePos.x,
+        dropWorldPos ? dropWorldPos.y : sourcePos.y
+      );
+      const newAnchor = {
+        id: 'anc-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        edge: perim.edge,
+        t: perim.t
+      };
+      targetNode.anchors = [newAnchor];
+      return newAnchor;
+    }
+
+    /* ==========================================================================
+       4. CAMERA, PAN & PINCH-ZOOM ENGINE (DESKTOP + MOBILE)
+       ========================================================================== */
+    function applyCameraTransform() {
+      const { x, y, scale } = state.camera;
+      world.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+      viewport.style.backgroundPosition = `${x}px ${y}px`;
+      viewport.style.backgroundSize = `${32 * scale}px ${32 * scale}px`;
+      zoomReadout.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function clientToWorld(clientX, clientY) {
+      const rect = viewport.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left - state.camera.x) / state.camera.scale,
+        y: (clientY - rect.top - state.camera.y) / state.camera.scale
+      };
+    }
+
+    function zoomAtPoint(newScale, clientX, clientY) {
+      const clamped = Math.min(2.5, Math.max(0.35, newScale));
+      const rect = viewport.getBoundingClientRect();
+      const pointerX = clientX - rect.left;
+      const pointerY = clientY - rect.top;
+
+      const worldX = (pointerX - state.camera.x) / state.camera.scale;
+      const worldY = (pointerY - state.camera.y) / state.camera.scale;
+
+      state.camera.scale = clamped;
+      state.camera.x = pointerX - worldX * clamped;
+      state.camera.y = pointerY - worldY * clamped;
+
+      applyCameraTransform();
+      saveState();
+    }
+
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+      zoomAtPoint(state.camera.scale * zoomFactor, e.clientX, e.clientY);
+    }, { passive: false });
+
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+    let canvasTouches = new Map();
+    let initialPinchDist = null;
+    let initialPinchScale = 1;
+
+    viewport.addEventListener('pointerdown', (e) => {
+      if (
+        e.target.closest('.nexus-node') ||
+        e.target.closest('#toolbar') ||
+        e.target.closest('#side-drawer') ||
+        e.target.closest('#conn-popover') ||
+        e.target.closest('#quick-help-popover') ||
+        e.target.closest('#walkthrough-cta-bar') ||
+        e.target.closest('.conn-pill-group')
+      ) {
+        return;
+      }
+
+      closeConnPopover();
+      closeQuickHelp();
+      canvasTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (canvasTouches.size === 1) {
+        isPanning = true;
+        viewport.classList.add('panning');
+        panStart = {
+          x: e.clientX - state.camera.x,
+          y: e.clientY - state.camera.y
+        };
+      } else if (canvasTouches.size === 2) {
+        isPanning = false;
+        const pts = Array.from(canvasTouches.values());
+        initialPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        initialPinchScale = state.camera.scale;
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!canvasTouches.has(e.pointerId)) return;
+      canvasTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (canvasTouches.size === 2 && initialPinchDist) {
+        const pts = Array.from(canvasTouches.values());
+        const currentDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        zoomAtPoint(initialPinchScale * (currentDist / initialPinchDist), midX, midY);
+      } else if (isPanning && canvasTouches.size === 1) {
+        state.camera.x = e.clientX - panStart.x;
+        state.camera.y = e.clientY - panStart.y;
+        applyCameraTransform();
+      }
+    });
+
+    function endCanvasPointer(e) {
+      canvasTouches.delete(e.pointerId);
+      if (canvasTouches.size < 2) initialPinchDist = null;
+      if (canvasTouches.size === 0 && isPanning) {
+        isPanning = false;
+        viewport.classList.remove('panning');
+        saveState();
+      }
+    }
+
+    window.addEventListener('pointerup', endCanvasPointer);
+    window.addEventListener('pointercancel', endCanvasPointer);
+
+    /* ==========================================================================
+       5. CARD RENDERING, DYNAMIC WIDTH, ANCHOR PORTS & PINCH-RESIZE
+       ========================================================================== */
+    function isCustomSized(node) {
+      const baseW = node.baseWidth || computeInitialCardWidth(node.title);
+      return (
+        Math.abs((node.width || baseW) - baseW) > 6 ||
+        Math.abs((node.height || DEFAULT_CARD_HEIGHT) - DEFAULT_CARD_HEIGHT) > 6
+      );
+    }
+
+    function deleteNodeById(nodeId) {
+      recordUndoCheckpoint();
+      state.nodes = state.nodes.filter((n) => n.id !== nodeId);
+      state.connections = state.connections.filter(
+        (c) => c.fromNode !== nodeId && c.toNode !== nodeId
+      );
+      closeConnPopover();
+      renderBoard();
+      saveState('Card deleted');
+    }
+
+    function addAnchorToNode(node, edge = 'bottom', t = 0.5) {
+      recordUndoCheckpoint();
+      if (!Array.isArray(node.anchors)) node.anchors = [];
+      const newAnc = {
+        id: 'anc-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        edge,
+        t
+      };
+      node.anchors.push(newAnc);
+      renderBoard();
+      saveState('Added anchor port (hold/Shift-drag to slide)');
+    }
+
+    function renderBoard() {
+      nodesContainer.innerHTML = '';
+
+      state.nodes.forEach((node) => {
+        const baseW = node.baseWidth || computeInitialCardWidth(node.title);
+        const w = node.width || baseW;
+        const h = node.height || DEFAULT_CARD_HEIGHT;
+
+        const card = document.createElement('article');
+        card.className = 'nexus-node';
+        if (node.pinned) card.classList.add('pinned');
+        if (node.completed) card.classList.add('completed');
+
+        card.dataset.id = node.id;
+        card.style.left = `${node.x}px`;
+        card.style.top = `${node.y}px`;
+        card.style.width = `${w}px`;
+        card.style.height = `${h}px`;
+
+        const titlePlaceholder = node.isNew ? 'TITLE — Enter topic...' : 'Card title...';
+        const showResetSize = isCustomSized(node);
+
+        card.innerHTML = `
+          <div class="node-header">
+            <span class="drag-grip" title="${node.pinned ? 'Card is pinned' : 'Drag to move card'}">⋮⋮</span>
+            <span class="node-tag" style="background:${node.color}" title="Tap to cycle color"></span>
+            <input
+              class="node-title"
+              type="text"
+              value="${escapeHtml(node.title)}"
+              placeholder="${titlePlaceholder}"
+              aria-label="Card title"
+            />
+            <div class="node-actions">
+              ${showResetSize ? `<button class="icon-btn btn-reset-size" title="Minimize to default card size">↺</button>` : ''}
+              <button class="icon-btn btn-add-anchor" title="Add Anchor Port to Card Edge" aria-label="Add Anchor Port">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                  <circle cx="8" cy="8" r="6" />
+                  <line x1="8" y1="5.2" x2="8" y2="10.8" />
+                  <line x1="5.2" y1="8" x2="10.8" y2="8" />
+                </svg>
+              </button>
+              <button class="icon-btn btn-done ${node.completed ? 'active-done' : ''}" title="Toggle Completed">✓</button>
+              <button class="icon-btn btn-pin ${node.pinned ? 'active-pin' : ''}" title="${node.pinned ? 'Unpin card' : 'Pin card in place'}">📌</button>
+              <button class="icon-btn btn-delete" title="Delete Card">✕</button>
+            </div>
+          </div>
+          <div class="node-body">
+            <textarea class="node-content" placeholder="Write notes or task details here...">${escapeHtml(node.content)}</textarea>
+            <div class="resize-handle" title="Drag corner or pinch card with two fingers to resize"></div>
+          </div>
+        `;
+
+        // Render Movable Multi-Use Anchor Ports on Card Perimeter
+        (node.anchors || []).forEach((anchor) => {
+          const portEl = document.createElement('div');
+          portEl.className = 'anchor-port';
+          portEl.dataset.nodeId = node.id;
+          portEl.dataset.anchorId = anchor.id;
+          portEl.title = 'Drag to connect cards • Hold or Shift+Drag to slide along border';
+
+          positionPortElement(portEl, anchor, w, h);
+
+          portEl.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            closeConnPopover();
+            closeQuickHelp();
+
+            let mode = e.shiftKey ? 'slide' : 'connect';
+            let holdTimer = null;
+            let checkpointSaved = false;
+
+            const ensureCheckpoint = () => {
+              if (!checkpointSaved) {
+                recordUndoCheckpoint();
+                checkpointSaved = true;
+              }
+            };
+
+            if (!e.shiftKey) {
+              holdTimer = setTimeout(() => {
+                mode = 'slide';
+                ensureCheckpoint();
+                portEl.classList.add('sliding');
+                dragWirePreview.style.display = 'none';
+                statusPill.textContent = 'Sliding anchor along card border...';
+              }, 350);
+            } else {
+              ensureCheckpoint();
+              portEl.classList.add('sliding');
+            }
+
+            portEl.setPointerCapture(e.pointerId);
+            const sourceWorld = getAnchorWorldCoords(node, anchor);
+            let hoveredTargetCard = null;
+            let hoveredSnapPortEl = null;
+
+            const clearSnapHighlights = () => {
+              if (hoveredTargetCard) {
+                hoveredTargetCard.classList.remove('drop-target');
+                hoveredTargetCard = null;
+              }
+              if (hoveredSnapPortEl) {
+                hoveredSnapPortEl.classList.remove('snap-highlight');
+                hoveredSnapPortEl = null;
+              }
+            };
+
+            const onPortMove = (moveEvent) => {
+              const worldPt = clientToWorld(moveEvent.clientX, moveEvent.clientY);
+
+              if (holdTimer && Math.hypot(moveEvent.clientX - e.clientX, moveEvent.clientY - e.clientY) > 10) {
+                clearTimeout(holdTimer);
+                holdTimer = null;
+              }
+
+              if (mode === 'slide') {
+                const perim = projectPointToCardPerimeter(node, worldPt.x, worldPt.y);
+                anchor.edge = perim.edge;
+                anchor.t = perim.t;
+                positionPortElement(portEl, anchor, node.width || baseW, node.height || DEFAULT_CARD_HEIGHT);
+                renderConnections();
+                return;
+              }
+
+              dragWirePreview.style.display = 'block';
+              const midX = (sourceWorld.x + worldPt.x) / 2;
+              dragWirePreview.setAttribute(
+                'd',
+                `M ${sourceWorld.x} ${sourceWorld.y} C ${midX} ${sourceWorld.y}, ${midX} ${worldPt.y}, ${worldPt.x} ${worldPt.y}`
+              );
+
+              clearSnapHighlights();
+              const elUnder = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
+              const targetCardEl = elUnder ? elUnder.closest('.nexus-node') : null;
+
+              if (targetCardEl && targetCardEl.dataset.id !== node.id) {
+                hoveredTargetCard = targetCardEl;
+                hoveredTargetCard.classList.add('drop-target');
+
+                const targetNode = state.nodes.find((n) => n.id === targetCardEl.dataset.id);
+                if (targetNode && Array.isArray(targetNode.anchors) && targetNode.anchors.length > 0) {
+                  const nearestAnc = resolveTargetAnchor(targetNode, sourceWorld, worldPt);
+                  hoveredSnapPortEl = targetCardEl.querySelector(
+                    `.anchor-port[data-anchor-id="${nearestAnc.id}"]`
+                  );
+                  if (hoveredSnapPortEl) {
+                    hoveredSnapPortEl.classList.add('snap-highlight');
+                  }
+                }
+              }
+            };
+
+            const onPortUp = (upEvent) => {
+              if (holdTimer) clearTimeout(holdTimer);
+              portEl.removeEventListener('pointermove', onPortMove);
+              portEl.removeEventListener('pointerup', onPortUp);
+              portEl.classList.remove('sliding');
+              dragWirePreview.style.display = 'none';
+              clearSnapHighlights();
+
+              if (mode === 'slide') {
+                saveState('Anchor position updated');
+                return;
+              }
+
+              const elUnder = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
+              const targetCardEl = elUnder ? elUnder.closest('.nexus-node') : null;
+              if (!targetCardEl || targetCardEl.dataset.id === node.id) return;
+
+              const targetNode = state.nodes.find((n) => n.id === targetCardEl.dataset.id);
+              if (!targetNode) return;
+
+              const dropWorld = clientToWorld(upEvent.clientX, upEvent.clientY);
+              const currentSourceWorld = getAnchorWorldCoords(node, anchor);
+              const chosenTargetAnchor = resolveTargetAnchor(targetNode, currentSourceWorld, dropWorld);
+
+              const alreadyExists = state.connections.some(
+                (c) =>
+                  c.fromNode === node.id &&
+                  c.fromAnchor === anchor.id &&
+                  c.toNode === targetNode.id &&
+                  c.toAnchor === chosenTargetAnchor.id
+              );
+
+              if (!alreadyExists) {
+                ensureCheckpoint();
+                state.connections.push({
+                  id: 'conn-' + Date.now(),
+                  fromNode: node.id,
+                  fromAnchor: anchor.id,
+                  toNode: targetNode.id,
+                  toAnchor: chosenTargetAnchor.id,
+                  label: ''
+                });
+                renderBoard();
+                saveState('Connected cards');
+              }
+            };
+
+            portEl.addEventListener('pointermove', onPortMove);
+            portEl.addEventListener('pointerup', onPortUp);
+          });
+
+          card.appendChild(portEl);
+        });
+
+        card.addEventListener('dblclick', (e) => {
+          if (e.target.closest('input') || e.target.closest('textarea') || e.target.closest('button')) return;
+          const worldPt = clientToWorld(e.clientX, e.clientY);
+          const perim = projectPointToCardPerimeter(node, worldPt.x, worldPt.y);
+          addAnchorToNode(node, perim.edge, perim.t);
+        });
+
+        // Option A Pill Title Input (dynamically expands width to fit longer titles if not manually resized)
+        const titleInput = card.querySelector('.node-title');
+        let titleUndoRecorded = false;
+        titleInput.addEventListener('focus', () => {
+          titleUndoRecorded = false;
+          if (node.isNew) {
+            node.isNew = false;
+            titleInput.placeholder = 'Card title...';
+            saveState();
+          }
+        });
+        titleInput.addEventListener('input', (e) => {
+          if (!titleUndoRecorded) {
+            recordUndoCheckpoint();
+            titleUndoRecorded = true;
+          }
+          node.title = e.target.value;
+          node.isNew = false;
+
+          const desiredW = computeInitialCardWidth(node.title);
+          if (!node.manuallyResized && desiredW > (node.width || MIN_CARD_WIDTH)) {
+            node.width = desiredW;
+            node.baseWidth = desiredW;
+            card.style.width = `${node.width}px`;
+            updateCardPortsDOM(card, node);
+            renderConnections();
+            highlightOverlaps();
+          }
+          saveState();
+        });
+
+        const contentArea = card.querySelector('.node-content');
+        let bodyUndoRecorded = false;
+        contentArea.addEventListener('focus', () => {
+          bodyUndoRecorded = false;
+        });
+        contentArea.addEventListener('input', (e) => {
+          if (!bodyUndoRecorded) {
+            recordUndoCheckpoint();
+            bodyUndoRecorded = true;
+          }
+          node.content = e.target.value;
+          saveState();
+        });
+
+        card.querySelector('.node-tag').addEventListener('click', (e) => {
+          e.stopPropagation();
+          recordUndoCheckpoint();
+          const idx = TAG_COLORS.indexOf(node.color);
+          node.color = TAG_COLORS[(idx + 1) % TAG_COLORS.length];
+          renderBoard();
+          saveState('Updated card color');
+        });
+
+        card.querySelector('.btn-add-anchor').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const edges = ['bottom', 'left', 'top', 'right'];
+          const nextEdge = edges[(node.anchors || []).length % edges.length];
+          addAnchorToNode(node, nextEdge, 0.5);
+        });
+
+        card.querySelector('.btn-done').addEventListener('click', (e) => {
+          e.stopPropagation();
+          recordUndoCheckpoint();
+          node.completed = !node.completed;
+          renderBoard();
+          saveState(node.completed ? 'Marked task completed' : 'Marked task active');
+        });
+
+        card.querySelector('.btn-pin').addEventListener('click', (e) => {
+          e.stopPropagation();
+          recordUndoCheckpoint();
+          node.pinned = !node.pinned;
+          renderBoard();
+          saveState(node.pinned ? 'Card pinned in place' : 'Card unpinned');
+        });
+
+        const resetSizeBtn = card.querySelector('.btn-reset-size');
+        if (resetSizeBtn) {
+          resetSizeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            recordUndoCheckpoint();
+            const restoredW = computeInitialCardWidth(node.title);
+            node.baseWidth = restoredW;
+            node.width = restoredW;
+            node.height = DEFAULT_CARD_HEIGHT;
+            node.manuallyResized = false;
+            renderBoard();
+            saveState('Restored default card size');
+          });
+        }
+
+        card.querySelector('.btn-delete').addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteNodeById(node.id);
+        });
+
+        const resizeHandle = card.querySelector('.resize-handle');
+        resizeHandle.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          recordUndoCheckpoint();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origW = node.width || baseW;
+          const origH = node.height || DEFAULT_CARD_HEIGHT;
+
+          resizeHandle.setPointerCapture(e.pointerId);
+
+          const onResizeMove = (moveEvent) => {
+            const dw = (moveEvent.clientX - startX) / state.camera.scale;
+            const dh = (moveEvent.clientY - startY) / state.camera.scale;
+            node.width = Math.round(Math.min(680, Math.max(250, origW + dw)));
+            node.height = Math.round(Math.min(540, Math.max(135, origH + dh)));
+            node.manuallyResized = true;
+            card.style.width = `${node.width}px`;
+            card.style.height = `${node.height}px`;
+            updateCardPortsDOM(card, node);
+            renderConnections();
+            highlightOverlaps();
+          };
+
+          const onResizeUp = () => {
+            resizeHandle.removeEventListener('pointermove', onResizeMove);
+            resizeHandle.removeEventListener('pointerup', onResizeUp);
+            renderBoard();
+            saveState('Card resized');
+          };
+
+          resizeHandle.addEventListener('pointermove', onResizeMove);
+          resizeHandle.addEventListener('pointerup', onResizeUp);
+        });
+
+        const cardPointers = new Map();
+        let dragStart = null;
+        let origPos = null;
+        let cardMoved = false;
+        let cardPinchStartDist = null;
+        let cardPinchStartSize = null;
+        let cardPinchResized = false;
+
+        card.addEventListener('pointerdown', (e) => {
+          if (
+            e.target.closest('button') ||
+            e.target.closest('input') ||
+            e.target.closest('textarea') ||
+            e.target.closest('.resize-handle') ||
+            e.target.closest('.node-tag') ||
+            e.target.closest('.anchor-port')
+          ) {
+            return;
+          }
+
+          e.stopPropagation();
+          closeConnPopover();
+          closeQuickHelp();
+          cardPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          card.setPointerCapture(e.pointerId);
+
+          if (cardPointers.size === 1 && !node.pinned) {
+            dragStart = { x: e.clientX, y: e.clientY };
+            origPos = { x: node.x, y: node.y };
+            cardMoved = false;
+          } else if (cardPointers.size === 2) {
+            dragStart = null;
+            cardPinchResized = false;
+            const pts = Array.from(cardPointers.values());
+            cardPinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            cardPinchStartSize = {
+              w: node.width || baseW,
+              h: node.height || DEFAULT_CARD_HEIGHT
+            };
+          }
+        });
+
+        card.addEventListener('pointermove', (e) => {
+          if (!cardPointers.has(e.pointerId)) return;
+          cardPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          if (cardPointers.size === 2 && cardPinchStartDist && cardPinchStartSize) {
+            if (!cardPinchResized) {
+              recordUndoCheckpoint();
+              cardPinchResized = true;
+            }
+            const pts = Array.from(cardPointers.values());
+            const currDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            const ratio = currDist / cardPinchStartDist;
+            node.width = Math.round(Math.min(680, Math.max(250, cardPinchStartSize.w * ratio)));
+            node.height = Math.round(Math.min(540, Math.max(135, cardPinchStartSize.h * ratio)));
+            node.manuallyResized = true;
+            card.style.width = `${node.width}px`;
+            card.style.height = `${node.height}px`;
+            updateCardPortsDOM(card, node);
+            renderConnections();
+            highlightOverlaps();
+          } else if (cardPointers.size === 1 && dragStart && origPos && !node.pinned) {
+            const dx = (e.clientX - dragStart.x) / state.camera.scale;
+            const dy = (e.clientY - dragStart.y) / state.camera.scale;
+            if (!cardMoved && (Math.abs(dx) > 1 || Math.abs(dy) > 1)) {
+              recordUndoCheckpoint();
+              cardMoved = true;
+            }
+            node.x = Math.round(origPos.x + dx);
+            node.y = Math.round(origPos.y + dy);
+            card.style.left = `${node.x}px`;
+            card.style.top = `${node.y}px`;
+            renderConnections();
+            highlightOverlaps();
+          }
+        });
+
+        const endCardGesture = (e) => {
+          if (!cardPointers.has(e.pointerId)) return;
+          cardPointers.delete(e.pointerId);
+
+          if (cardPinchStartDist && cardPointers.size < 2) {
+            cardPinchStartDist = null;
+            cardPinchStartSize = null;
+            if (cardPinchResized) {
+              renderBoard();
+              saveState('Card resized');
+            }
+          } else if (dragStart && cardPointers.size === 0) {
+            dragStart = null;
+            origPos = null;
+            if (cardMoved) {
+              saveState();
+            }
+          }
+        };
+
+        card.addEventListener('pointerup', endCardGesture);
+        card.addEventListener('pointercancel', endCardGesture);
+
+        nodesContainer.appendChild(card);
+      });
+
+      renderConnections();
+      highlightOverlaps();
+      updateCompletedDrawer();
+      syncWalkthroughBanner();
+    }
+
+    function positionPortElement(portEl, anchor, w, h) {
+      const t = Math.min(0.94, Math.max(0.06, anchor.t));
+      if (anchor.edge === 'top') {
+        portEl.style.left = `${w * t}px`;
+        portEl.style.top = '0px';
+      } else if (anchor.edge === 'bottom') {
+        portEl.style.left = `${w * t}px`;
+        portEl.style.top = `${h}px`;
+      } else if (anchor.edge === 'left') {
+        portEl.style.left = '0px';
+        portEl.style.top = `${h * t}px`;
+      } else {
+        portEl.style.left = `${w}px`;
+        portEl.style.top = `${h * t}px`;
+      }
+    }
+
+    function updateCardPortsDOM(cardEl, node) {
+      const w = node.width || computeInitialCardWidth(node.title);
+      const h = node.height || DEFAULT_CARD_HEIGHT;
+      (node.anchors || []).forEach((anc) => {
+        const portEl = cardEl.querySelector(`.anchor-port[data-anchor-id="${anc.id}"]`);
+        if (portEl) positionPortElement(portEl, anc, w, h);
+      });
+    }
+
+    function highlightOverlaps() {
+      const cardElements = Array.from(document.querySelectorAll('.nexus-node'));
+      const boxes = cardElements.map((el) => ({
+        el,
+        x: parseFloat(el.style.left),
+        y: parseFloat(el.style.top),
+        w: parseFloat(el.style.width) || MIN_CARD_WIDTH,
+        h: parseFloat(el.style.height) || DEFAULT_CARD_HEIGHT
+      }));
+
+      boxes.forEach((b) => b.el.classList.remove('overlapping'));
+
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i];
+          const b = boxes[j];
+          const overlaps =
+            a.x < b.x + b.w &&
+            a.x + a.w > b.x &&
+            a.y < b.y + b.h &&
+            a.y + a.h > b.y;
+
+          if (overlaps) {
+            a.el.classList.add('overlapping');
+            b.el.classList.add('overlapping');
+          }
+        }
+      }
+    }
+
+    function resolveOverlaps() {
+      recordUndoCheckpoint();
+      const padding = 36;
+
+      for (let iter = 0; iter < 18; iter++) {
+        let moved = false;
+        for (let i = 0; i < state.nodes.length; i++) {
+          for (let j = i + 1; j < state.nodes.length; j++) {
+            const a = state.nodes[i];
+            const b = state.nodes[j];
+            if (a.pinned && b.pinned) continue;
+
+            const aw = a.width || computeInitialCardWidth(a.title);
+            const ah = a.height || DEFAULT_CARD_HEIGHT;
+            const bw = b.width || computeInitialCardWidth(b.title);
+            const bh = b.height || DEFAULT_CARD_HEIGHT;
+
+            const dx = (b.x + bw / 2) - (a.x + aw / 2);
+            const dy = (b.y + bh / 2) - (a.y + ah / 2);
+            const overlapX = ((aw + bw) / 2 + padding) - Math.abs(dx);
+            const overlapY = ((ah + bh) / 2 + padding) - Math.abs(dy);
+
+            if (overlapX > 0 && overlapY > 0) {
+              moved = true;
+              if (overlapX < overlapY) {
+                const dir = dx >= 0 ? 1 : -1;
+                if (a.pinned) b.x += overlapX * dir;
+                else if (b.pinned) a.x -= overlapX * dir;
+                else {
+                  a.x -= (overlapX / 2) * dir;
+                  b.x += (overlapX / 2) * dir;
+                }
+              } else {
+                const dir = dy >= 0 ? 1 : -1;
+                if (a.pinned) b.y += overlapY * dir;
+                else if (b.pinned) a.y -= overlapY * dir;
+                else {
+                  a.y -= (overlapY / 2) * dir;
+                  b.y += (overlapY / 2) * dir;
+                }
+              }
+            }
+          }
+        }
+        if (!moved) break;
+      }
+
+      closeDrawer();
+      renderBoard();
+      saveState('Cards arranged');
+    }
+
+    /* ==========================================================================
+       6. SVG ANCHOR-TO-ANCHOR CONNECTION LINES & UNLINK/LABEL POPOVER
+       ========================================================================== */
+    function getEdgeNormalOffset(edge, dist = 70) {
+      if (edge === 'top') return { dx: 0, dy: -dist };
+      if (edge === 'bottom') return { dx: 0, dy: dist };
+      if (edge === 'left') return { dx: -dist, dy: 0 };
+      return { dx: dist, dy: 0 };
+    }
+
+    function renderConnections() {
+      connectionsGroup.innerHTML = '';
+
+      state.connections.forEach((conn) => {
+        const fromNode = state.nodes.find((n) => n.id === conn.fromNode);
+        const toNode = state.nodes.find((n) => n.id === conn.toNode);
+        if (!fromNode || !toNode) return;
+
+        const fromAnc = (fromNode.anchors || []).find((a) => a.id === conn.fromAnchor) || fromNode.anchors[0];
+        const toAnc = (toNode.anchors || []).find((a) => a.id === conn.toAnchor) || toNode.anchors[0];
+        if (!fromAnc || !toAnc) return;
+
+        const p1 = getAnchorWorldCoords(fromNode, fromAnc);
+        const p2 = getAnchorWorldCoords(toNode, toAnc);
+
+        const n1 = getEdgeNormalOffset(fromAnc.edge, 70);
+        const n2 = getEdgeNormalOffset(toAnc.edge, 70);
+
+        const c1x = p1.x + n1.dx;
+        const c1y = p1.y + n1.dy;
+        const c2x = p2.x + n2.dx;
+        const c2y = p2.y + n2.dy;
+
+        const d = `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
+
+        const midX = 0.125 * p1.x + 0.375 * c1x + 0.375 * c2x + 0.125 * p2.x;
+        const midY = 0.125 * p1.y + 0.375 * c1y + 0.375 * c2y + 0.125 * p2.y;
+
+        const visiblePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        visiblePath.setAttribute('d', d);
+        visiblePath.setAttribute('stroke', 'rgba(56, 189, 248, 0.76)');
+        visiblePath.setAttribute('stroke-width', '2.5');
+        visiblePath.setAttribute('fill', 'none');
+        visiblePath.setAttribute('marker-end', 'url(#arrow-head)');
+        connectionsGroup.appendChild(visiblePath);
+
+        const hitPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        hitPath.setAttribute('d', d);
+        hitPath.setAttribute('stroke', 'transparent');
+        hitPath.setAttribute('stroke-width', '16');
+        hitPath.setAttribute('fill', 'none');
+        hitPath.classList.add('conn-hit-area');
+        hitPath.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openConnPopover(conn.id, e.clientX, e.clientY);
+        });
+        connectionsGroup.appendChild(hitPath);
+
+        const labelText = (conn.label || '').trim();
+        const pillW = labelText ? Math.max(52, labelText.length * 6.8 + 20) : 26;
+        const pillH = 22;
+
+        const pillGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        pillGroup.classList.add('conn-pill-group');
+        pillGroup.setAttribute('transform', `translate(${midX}, ${midY})`);
+
+        const pillRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        pillRect.setAttribute('x', -pillW / 2);
+        pillRect.setAttribute('y', -pillH / 2);
+        pillRect.setAttribute('width', pillW);
+        pillRect.setAttribute('height', pillH);
+        pillRect.setAttribute('rx', 11);
+        pillRect.classList.add('conn-pill-bg');
+
+        const pillLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        pillLabel.classList.add('conn-pill-text');
+        pillLabel.textContent = labelText || '•••';
+
+        pillGroup.appendChild(pillRect);
+        pillGroup.appendChild(pillLabel);
+        pillGroup.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openConnPopover(conn.id, e.clientX, e.clientY);
+        });
+
+        connectionsGroup.appendChild(pillGroup);
+      });
+    }
+
+    let popoverLabelUndoRecorded = false;
+
+    function openConnPopover(connId, clientX, clientY) {
+      const conn = state.connections.find((c) => c.id === connId);
+      if (!conn) return;
+
+      closeQuickHelp();
+      activeConnIdForPopover = connId;
+      popoverLabelUndoRecorded = false;
+      connLabelInput.value = conn.label || '';
+
+      const left = Math.min(window.innerWidth - 245, Math.max(12, clientX - 115));
+      const top = Math.min(window.innerHeight - 115, Math.max(64, clientY + 12));
+      connPopover.style.left = `${left}px`;
+      connPopover.style.top = `${top}px`;
+      connPopover.classList.add('open');
+      connLabelInput.focus();
+    }
+
+    function closeConnPopover() {
+      activeConnIdForPopover = null;
+      popoverLabelUndoRecorded = false;
+      connPopover.classList.remove('open');
+    }
+
+    connLabelInput.addEventListener('input', (e) => {
+      if (!activeConnIdForPopover) return;
+      const conn = state.connections.find((c) => c.id === activeConnIdForPopover);
+      if (conn) {
+        if (!popoverLabelUndoRecorded) {
+          recordUndoCheckpoint();
+          popoverLabelUndoRecorded = true;
+        }
+        conn.label = e.target.value;
+        renderConnections();
+        saveState('Updated link label');
+      }
+    });
+
+    connLabelInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') closeConnPopover();
+    });
+
+    document.getElementById('btn-conn-flip').addEventListener('click', () => {
+      if (!activeConnIdForPopover) return;
+      const conn = state.connections.find((c) => c.id === activeConnIdForPopover);
+      if (conn) {
+        recordUndoCheckpoint();
+        [conn.fromNode, conn.toNode] = [conn.toNode, conn.fromNode];
+        [conn.fromAnchor, conn.toAnchor] = [conn.toAnchor, conn.fromAnchor];
+        renderConnections();
+        saveState('Flipped connection direction');
+      }
+    });
+
+    document.getElementById('btn-conn-unlink').addEventListener('click', () => {
+      if (!activeConnIdForPopover) return;
+      recordUndoCheckpoint();
+      state.connections = state.connections.filter((c) => c.id !== activeConnIdForPopover);
+      closeConnPopover();
+      renderConnections();
+      saveState('Connection unlinked');
+    });
+
+    /* ==========================================================================
+       7. TOOLBAR, WALKTHROUGH CTA, QUICK-HELP, DRAWER & MODAL EVENT HANDLERS
+       ========================================================================== */
+    document.getElementById('btn-add-node').addEventListener('click', () => {
+      closeConnPopover();
+      closeQuickHelp();
+      recordUndoCheckpoint();
+      const rect = viewport.getBoundingClientRect();
+      const centerX = (rect.width / 2 - state.camera.x) / state.camera.scale - MIN_CARD_WIDTH / 2;
+      const centerY = (rect.height / 2 - state.camera.y) / state.camera.scale - DEFAULT_CARD_HEIGHT / 2;
+      const newId = 'node-' + Date.now();
+
+      state.nodes.push({
+        id: newId,
+        x: Math.round(centerX + (Math.random() * 40 - 20)),
+        y: Math.round(centerY + (Math.random() * 40 - 20)),
+        baseWidth: MIN_CARD_WIDTH,
+        width: MIN_CARD_WIDTH,
+        height: DEFAULT_CARD_HEIGHT,
+        title: '',
+        content: '',
+        color: TAG_COLORS[state.nodes.length % TAG_COLORS.length],
+        pinned: false,
+        completed: false,
+        isNew: true,
+        manuallyResized: false,
+        anchors: [
+          { id: 'anc-' + newId + '-1', edge: 'right', t: 0.5 }
+        ]
+      });
+
+      renderBoard();
+      saveState('Added new card');
+    });
+
+    btnUndo.addEventListener('click', performUndo);
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      const rect = viewport.getBoundingClientRect();
+      zoomAtPoint(state.camera.scale * 1.15, rect.width / 2, rect.height / 2);
+    });
+
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      const rect = viewport.getBoundingClientRect();
+      zoomAtPoint(state.camera.scale * 0.85, rect.width / 2, rect.height / 2);
+    });
+
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      state.camera = state.isWalkthrough
+        ? { x: 35, y: 78, scale: 0.86 }
+        : { x: 60, y: 95, scale: 1 };
+      applyCameraTransform();
+      saveState('View centered');
+    });
+
+    // Walkthrough "Let's Begin" Button -> Transitions to Clean 3-Card Starter Board
+    document.getElementById('btn-lets-begin').addEventListener('click', () => {
+      transitionToStarterTemplate(false);
+    });
+
+    // Quick Help "?" Popover Listeners
+    document.getElementById('btn-quick-help').addEventListener('click', toggleQuickHelp);
+    document.getElementById('btn-close-quick-help').addEventListener('click', closeQuickHelp);
+    document.getElementById('btn-open-full-guide').addEventListener('click', openTutorial);
+
+    // Slide-Over Drawer Listeners
+    document.getElementById('btn-open-drawer').addEventListener('click', () => openDrawer('completed'));
+    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+    drawerBackdrop.addEventListener('click', closeDrawer);
+
+    document.querySelectorAll('.drawer-tab').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => switchDrawerTab(tabBtn.dataset.tab));
+    });
+
+    document.getElementById('btn-replay-walkthrough').addEventListener('click', loadWalkthroughTemplate);
+    document.getElementById('btn-auto-arrange').addEventListener('click', resolveOverlaps);
+    document.getElementById('btn-reset-default').addEventListener('click', () => transitionToStarterTemplate(true));
+    document.getElementById('btn-drawer-reset').addEventListener('click', () => transitionToStarterTemplate(true));
+
+    // Full Tutorial Modal Listeners
+    document.getElementById('btn-help').addEventListener('click', openTutorial);
+    document.getElementById('btn-close-tutorial').addEventListener('click', closeTutorial);
+    document.getElementById('btn-got-it').addEventListener('click', closeTutorial);
+    tutorialBackdrop.addEventListener('click', (e) => {
+      if (e.target === tutorialBackdrop) closeTutorial();
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Boot Application
+    syncUndoButton();
+    applyCameraTransform();
+    renderBoard();
+  </script>
+</body>
+</html>

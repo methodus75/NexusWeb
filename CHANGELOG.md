@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to **NexusWeb** are documented in this file.
+
+## [v1.03.2] - 2026-12-07
+### Added
+- **Two-Stage Progressive Onboarding:** Implemented a 5-card interactive walkthrough board demonstrating sequential flow (`Next Step`) and multi-link idea branching (`Branch Idea A` / `Branch Idea B` converging into `Wrap Up`) from shared anchor ports.
+- **"Let's Begin →" Transition Bar:** Added a floating action banner during the walkthrough that transitions users directly into a clean 3-card starter workspace template when ready.
+- **Dynamic Title-Aware Card Widths:** Added `computeInitialCardWidth(title)` (`285px–440px`) so card widths adapt automatically to title length on creation and load without clipping inside the inset pill box.
+- **Walkthrough Replay:** Added a **Load Walkthrough Board** option inside `☰ Menu → Board Tools` so users can revisit the guided tour anytime.
+
+### Changed
+- **Walkthrough & Starter Spacing:** Widened horizontal and vertical spacing (`190px–230px` gaps) between starter cards so cubic Bezier connection lines and midpoint label pills remain completely unobstructed.
+- **Bezier Control Offset:** Increased default edge normal offsets for smoother, wider curves on multi-branching connections.
+
+---
+
+## [v1.03.1] - 2026-12-07
+### Added
+- **Top-Bar Quick Help (`?`):** Added a dedicated `?` button to the top toolbar that opens a compact **Quick Icon & Control Guide** popover with direct routing to the full interactive guide.
+- **Prominent Menu Guide Access:** Placed a `? Guide & Icons` banner at the top of the `☰ Menu` slide-over drawer so help is immediately accessible.
+- **Visual Guide Base Board:** Replaced the blocking first-launch modal with an interactive 4-card starter guide layout directly on the canvas.
+
+### Changed
+- **Uniform Card Proportions:** Standardized default card dimensions to `310px × 175px` so card titles remain readable alongside header controls at first glance.
+- **Add Anchor Port Icon:** Upgraded the card header add-anchor control from `+•` text to a crisp SVG `⊕` target-plus icon for better legibility on mobile screens.
+
+---
+
+## [v1.03] - 2026-12-07
+### Added
+- **Movable Multi-Use Anchor Ports:** Replaced tap-only linking with perimeter anchor ports (`top`, `right`, `bottom`, `left`) supporting one-to-many branching and many-to-one convergence.
+- **Smart Nearest-Anchor Snapping:** Dropping a dragged wire anywhere onto a target card automatically snaps to the closest pre-existing anchor via Euclidean distance (or creates one on the nearest edge if none exist).
+- **Perimeter Anchor Sliding & Creation:** Enabled sliding anchors smoothly around a card's perimeter via long-press (`350ms`) or `Shift+Drag`, and adding extra ports via the card header button or double-tapping a card edge.
+- **Interactive Connection Lines:** Added clickable midpoint pills (`•••` or custom labels) and an inline editor (`#conn-popover`) to name relationships, flip arrow direction (`⇄ Flip`), or unlink connections (`Unlink ✕`).
+- **Slide-Over Workspace Drawer (`☰ Menu`):** Consolidated secondary controls into a slide-over drawer featuring a live **Completed** checklist tab (with `↩ Restore Active` and `Delete` actions) and a **Board Tools** tab (`Declutter`, `Guide`, `Reset`).
+- **Top-Bar Undo & Reset:** Added a 30-step in-memory undo stack (`↶ Undo`) and `Reset` control to the streamlined top bar.
+
+---
+
+## [v1.02] - 2026-12-06
+### Added
+- **Option A Inset Pill Title Box:** Integrated a recessed dark pill input (`rgba(15, 23, 42, 0.65)`) with an accent-blue focus ring into the card header to visually separate titles from notes.
+- **To-Do Checkoff (`✓`):** Added a completion toggle to card headers that dims finished cards, strikes through titles, and applies an emerald completion tint.
+- **Pin / Lock Toggle (`📌`):** Added position locking on cards to prevent accidental drags on mobile and anchor cards during **Declutter** auto-arrangement.
+- **Custom Card Resizing & Default Reset (`↺`):** Added bottom-right corner drag resizing (desktop/touch) and two-finger pinch-to-resize directly on cards, paired with a dynamic `↺` header button to restore default dimensions.
+- **Quick-Start Guide Modal:** Added a built-in tutorial modal explaining canvas gestures, pinning, resizing, and to-do mode.
+
+### Changed
+- **Mobile Drag Ergonomics:** Expanded card drag targets across the header and outer padding without interfering with text editing.
+
+---
+
+## [v1.01] & Pre-v1 Prototypes
+### Added
+- **Infinite Pan & Zoom Workspace:** Built the single-file (`index.html`) zero-dependency canvas (`#viewport` + `#world`) with desktop mouse/wheel and mobile single-finger pan / two-finger pinch-zoom.
+- **Isolated Browser Persistence:** Implemented per-user `localStorage` state saving so each visitor gets an independent workspace.
+- **Core Card & Overlap Mechanics:** Established card creation, color tag cycling, overlap detection, and initial **Declutter** auto-arrangement.
