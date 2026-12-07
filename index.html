@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
-  <title>NexusWeb v1.01 — Interactive Concept & Board Workspace</title>
+  <title>NexusWeb v1.02 — Interactive Concept & To-Do Workspace</title>
   <style>
     /* ==========================================================================
        1. BASE STYLES & THEME VARIABLES
@@ -13,8 +13,9 @@
       --bg-grid: rgba(148, 163, 184, 0.08);
       --bg-toolbar: rgba(30, 41, 59, 0.92);
       --bg-card: #1e293b;
-      --bg-card-hover: #273549;
-      --border-subtle: rgba(148, 163, 184, 0.2);
+      --bg-card-hover: #253349;
+      --bg-pill: rgba(15, 23, 42, 0.6);
+      --border-subtle: rgba(148, 163, 184, 0.22);
       --border-active: #38bdf8;
       --text-primary: #f8fafc;
       --text-secondary: #94a3b8;
@@ -40,7 +41,7 @@
       background-color: var(--bg-canvas);
       color: var(--text-primary);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      touch-action: none; /* Prevents browser default pull-to-refresh/navigation gestures while panning */
+      touch-action: none; /* Prevents browser pull-to-refresh/navigation gestures while panning */
     }
 
     /* ==========================================================================
@@ -54,7 +55,7 @@
       z-index: 1000;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       padding: 8px 14px;
       background: var(--bg-toolbar);
       backdrop-filter: blur(12px);
@@ -62,7 +63,7 @@
       border: 1px solid var(--border-subtle);
       border-radius: 14px;
       box-shadow: var(--shadow-card);
-      max-width: 95vw;
+      max-width: 96vw;
       overflow-x: auto;
     }
 
@@ -93,8 +94,8 @@
       color: var(--text-primary);
       border: 1px solid var(--border-subtle);
       border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 0.82rem;
+      padding: 6px 10px;
+      font-size: 0.8rem;
       font-weight: 500;
       cursor: pointer;
       display: inline-flex;
@@ -133,7 +134,7 @@
     .zoom-readout {
       font-size: 0.78rem;
       color: var(--text-secondary);
-      min-width: 44px;
+      min-width: 42px;
       text-align: center;
       font-variant-numeric: tabular-nums;
     }
@@ -165,7 +166,7 @@
       will-change: transform;
     }
 
-    /* SVG Layer for Node Connections */
+    /* SVG Layer for Card Connection Lines */
     #connections-layer {
       position: absolute;
       top: 0;
@@ -177,20 +178,23 @@
     }
 
     /* ==========================================================================
-       4. NEXUS CARDS (NODES)
+       4. NEXUS CARDS (NODES) — OPTION A INSET PILL TITLE + PIN + RESIZE + TO-DO
        ========================================================================== */
     .nexus-node {
       position: absolute;
       width: 260px;
-      min-height: 140px;
+      height: 155px;
+      min-width: 210px;
+      min-height: 120px;
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 14px;
       box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
       user-select: none;
+      cursor: grab; /* Whole card padding acts as a smooth drag target on mobile/desktop */
     }
 
     .nexus-node:hover {
@@ -206,15 +210,46 @@
       border-color: var(--accent-amber);
     }
 
+    /* Pinned / Locked State */
+    .nexus-node.pinned {
+      cursor: default;
+      border-style: dashed;
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    /* Completed To-Do State */
+    .nexus-node.completed {
+      opacity: 0.72;
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .nexus-node.completed .node-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    /* Header Bar */
     .node-header {
-      padding: 10px 12px;
+      padding: 8px 10px;
       border-bottom: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      cursor: move;
+      gap: 6px;
       border-radius: 14px 14px 0 0;
+    }
+
+    .drag-grip {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      letter-spacing: -1px;
+      padding: 2px 3px;
+      opacity: 0.75;
+      flex-shrink: 0;
+    }
+
+    .nexus-node.pinned .drag-grip {
+      opacity: 0.25;
     }
 
     .node-tag {
@@ -222,31 +257,51 @@
       height: 10px;
       border-radius: 50%;
       flex-shrink: 0;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.35);
     }
 
+    /* Option A: Inset Pill Box Title Field inside Existing Header Space */
     .node-title {
       flex: 1;
-      font-size: 0.9rem;
+      min-width: 0;
+      font-size: 0.84rem;
       font-weight: 600;
       color: var(--text-primary);
-      background: transparent;
-      border: none;
+      background: var(--bg-pill);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+      padding: 4px 10px;
       outline: none;
-      width: 100%;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .node-title::placeholder {
+      color: var(--accent-blue);
+      font-weight: 500;
+      font-size: 0.76rem;
+      opacity: 0.85;
+    }
+
+    .node-title:focus {
+      border-color: var(--accent-blue);
+      background: rgba(15, 23, 42, 0.9);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28);
     }
 
     .node-actions {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
+      flex-shrink: 0;
     }
 
     .icon-btn {
       background: transparent;
       border: none;
       color: var(--text-secondary);
-      padding: 3px 5px;
-      font-size: 0.85rem;
+      padding: 4px 5px;
+      font-size: 0.8rem;
       border-radius: 6px;
       cursor: pointer;
     }
@@ -256,33 +311,136 @@
       color: var(--text-primary);
     }
 
+    .icon-btn.active-done {
+      color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    .icon-btn.active-pin {
+      color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .icon-btn.btn-reset-size {
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+
+    /* Card Notes Body */
     .node-body {
-      padding: 10px 12px;
+      padding: 10px 12px 14px 12px;
       flex: 1;
       display: flex;
       flex-direction: column;
+      min-height: 0;
+      position: relative;
     }
 
     .node-content {
       width: 100%;
-      min-height: 76px;
+      height: 100%;
       background: transparent;
       border: none;
       outline: none;
-      resize: vertical;
+      resize: none; /* Handled by custom card resize handle + two-finger pinch */
       color: var(--text-secondary);
       font-family: inherit;
       font-size: 0.84rem;
       line-height: 1.45;
+      cursor: text;
     }
 
     .node-content:focus {
       color: var(--text-primary);
     }
 
+    /* Bottom-Right Corner Resize Handle (Desktop & Touch Drag) */
+    .resize-handle {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      width: 18px;
+      height: 18px;
+      cursor: nwse-resize;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 3px;
+      opacity: 0.55;
+    }
+
+    .resize-handle::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--text-secondary);
+      border-bottom: 2px solid var(--text-secondary);
+      border-radius: 0 0 2px 0;
+    }
+
+    .resize-handle:hover {
+      opacity: 1;
+    }
+
     /* ==========================================================================
-       5. FOOTER STATUS & HELPER HINT
+       5. TUTORIAL GUIDE MODAL & FOOTER STATUS PILL
        ========================================================================== */
+    #tutorial-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #tutorial-backdrop.open {
+      display: flex;
+    }
+
+    .tutorial-card {
+      background: #1e293b;
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+      max-width: 500px;
+      width: 100%;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tutorial-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+    }
+
+    .tutorial-header h2 {
+      font-size: 1.05rem;
+      color: var(--text-primary);
+    }
+
+    .tutorial-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .tutorial-list li strong {
+      color: var(--text-primary);
+    }
+
     #status-pill {
       position: fixed;
       bottom: 14px;
@@ -302,14 +460,14 @@
       #toolbar {
         top: 10px;
         padding: 6px 10px;
-        gap: 6px;
+        gap: 5px;
       }
       .brand span:not(.version-badge) {
         display: none;
       }
       button {
-        padding: 6px 9px;
-        font-size: 0.78rem;
+        padding: 6px 8px;
+        font-size: 0.76rem;
       }
     }
   </style>
@@ -322,16 +480,17 @@
   <header id="toolbar">
     <div class="brand">
       <span>NexusWeb</span>
-      <span class="version-badge">v1.01</span>
+      <span class="version-badge">v1.02</span>
     </div>
     <button id="btn-add-node" class="primary">+ New Card</button>
-    <button id="btn-connect-mode" title="Click two cards to link/unlink them">Link Cards</button>
-    <button id="btn-auto-arrange" title="Resolve overlapping cards automatically">Declutter</button>
+    <button id="btn-connect-mode" title="Tap two cards to link/unlink them">Link</button>
+    <button id="btn-auto-arrange" title="Resolve overlapping unpinned cards">Declutter</button>
     <button id="btn-zoom-out" title="Zoom Out">-</button>
     <span id="zoom-readout" class="zoom-readout">100%</span>
     <button id="btn-zoom-in" title="Zoom In">+</button>
     <button id="btn-reset-view" title="Center Camera">Center</button>
-    <button id="btn-reset-default" class="danger" title="Reset board to clean default state">Reset Default</button>
+    <button id="btn-help" title="Open Quick-Start Guide">? Guide</button>
+    <button id="btn-reset-default" class="danger" title="Reset board to clean default state">Reset</button>
   </header>
 
   <!-- ==========================================================================
@@ -345,52 +504,92 @@
   </main>
 
   <!-- ==========================================================================
+       QUICK-START TUTORIAL MODAL
+       ========================================================================== -->
+  <div id="tutorial-backdrop" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+    <div class="tutorial-card">
+      <div class="tutorial-header">
+        <h2 id="tutorial-title">Welcome to NexusWeb v1.02</h2>
+        <button id="btn-close-tutorial" aria-label="Close guide">✕</button>
+      </div>
+      <ul class="tutorial-list">
+        <li><strong>Move & Zoom Canvas:</strong> Drag empty space with one finger or mouse to pan. Pinch two fingers on the background (or scroll wheel) to zoom.</li>
+        <li><strong>Move & Pin Cards (📌):</strong> Drag any unlocked card by its header or border edge. Tap the <strong>📌</strong> icon to lock a card in place so it won't shift accidentally.</li>
+        <li><strong>Title vs. Notes:</strong> Tap the recessed <strong>pill box</strong> at the top of a card to edit its title; tap the main area below to write notes.</li>
+        <li><strong>To-Do Checkoff (✓):</strong> Use the <strong>✓</strong> toggle on any card header to mark tasks completed without deleting them.</li>
+        <li><strong>Custom Card Size (↺):</strong> Pinch with two fingers directly on a card—or drag its bottom-right corner—to resize it. Tap <strong>↺</strong> in the header anytime to restore its default size.</li>
+        <li><strong>Private Browser Storage:</strong> Your layout saves automatically in your own browser so every user gets their own independent workspace.</li>
+      </ul>
+      <div style="display:flex; justify-content:flex-end;">
+        <button id="btn-got-it" class="primary">Got It, Let's Go</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
        STATUS INDICATOR
        ========================================================================== -->
   <div id="status-pill">Saved locally to your browser</div>
 
   <script>
     /* ==========================================================================
-       1. APPLICATION STATE & STORAGE CONFIGURATION
-       Each user's browser maintains its own isolated localStorage key so changes
-       never overwrite or leak into another visitor's board.
+       1. APPLICATION STATE, DEFAULTS & STORAGE CONFIGURATION
+       Each browser keeps its own isolated localStorage key so every user has
+       their own private board.
        ========================================================================== */
-    const STORAGE_KEY = 'nexusweb_user_board_v1_01';
+    const STORAGE_KEY = 'nexusweb_user_board_v1_02';
+    const TUTORIAL_SEEN_KEY = 'nexusweb_tutorial_seen_v1_02';
 
+    const DEFAULT_CARD_WIDTH = 260;
+    const DEFAULT_CARD_HEIGHT = 155;
     const TAG_COLORS = ['#38bdf8', '#10b981', '#f59e0b', '#a855f7', '#f43f5e'];
 
-    // Default onboarding board shown to first-time visitors or after clicking "Reset Default"
     const DEFAULT_BOARD_DATA = {
-      camera: { x: 80, y: 100, scale: 1 },
+      camera: { x: 70, y: 95, scale: 1 },
       nodes: [
         {
           id: 'node-welcome',
-          x: 60,
-          y: 60,
-          title: 'Welcome to NexusWeb v1.01',
-          content: 'Your workspace is saved privately in your browser. Drag any card header to move it around the canvas.',
-          color: '#38bdf8'
+          x: 50,
+          y: 50,
+          width: DEFAULT_CARD_WIDTH,
+          height: DEFAULT_CARD_HEIGHT,
+          title: 'Welcome to NexusWeb',
+          content: 'Drag cards from any header or edge. Tap the pill box above to rename a topic, or tap "? Guide" in the top bar anytime.',
+          color: '#38bdf8',
+          pinned: false,
+          completed: false,
+          isNew: false
         },
         {
-          id: 'node-mobile',
-          x: 380,
-          y: 60,
-          title: 'Mobile & Touch Ready',
-          content: 'Use one finger to pan the canvas or drag cards. Pinch with two fingers to smoothly zoom in and out.',
-          color: '#10b981'
+          id: 'node-todo',
+          x: 360,
+          y: 50,
+          width: DEFAULT_CARD_WIDTH,
+          height: DEFAULT_CARD_HEIGHT,
+          title: 'To-Do & Pinning',
+          content: 'Click ✓ to check off completed tasks, or 📌 to lock key cards in place so Declutter keeps them anchored.',
+          color: '#10b981',
+          pinned: false,
+          completed: false,
+          isNew: false
         },
         {
-          id: 'node-links',
-          x: 220,
-          y: 260,
-          title: 'Connect & Organize',
-          content: 'Click "Link Cards" in the top bar and tap two cards to draw a connection line between ideas.',
-          color: '#a855f7'
+          id: 'node-resize',
+          x: 205,
+          y: 255,
+          width: DEFAULT_CARD_WIDTH,
+          height: DEFAULT_CARD_HEIGHT,
+          title: 'Resize & Link Ideas',
+          content: 'Pinch a card with two fingers (or drag its bottom-right corner) to resize. Tap ↺ to snap back to default size.',
+          color: '#a855f7',
+          pinned: false,
+          completed: false,
+          isNew: false
         }
       ],
       connections: [
-        { from: 'node-welcome', to: 'node-links' },
-        { from: 'node-mobile', to: 'node-links' }
+        { from: 'node-welcome', to: 'node-resize' },
+        { from: 'node-todo', to: 'node-resize' }
       ]
     };
 
@@ -406,20 +605,27 @@
     const zoomReadout = document.getElementById('zoom-readout');
     const statusPill = document.getElementById('status-pill');
     const btnConnectMode = document.getElementById('btn-connect-mode');
+    const tutorialBackdrop = document.getElementById('tutorial-backdrop');
 
     /* ==========================================================================
-       2. PERSISTENCE & DEFAULT RESET LOGIC
+       2. PERSISTENCE, TUTORIAL & DEFAULT RESET LOGIC
        ========================================================================== */
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          return structuredClone(DEFAULT_BOARD_DATA);
-        }
+        if (!raw) return structuredClone(DEFAULT_BOARD_DATA);
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.nodes)) {
           return structuredClone(DEFAULT_BOARD_DATA);
         }
+        // Normalize older/partial card fields safely
+        parsed.nodes.forEach((n) => {
+          n.width = n.width || DEFAULT_CARD_WIDTH;
+          n.height = n.height || DEFAULT_CARD_HEIGHT;
+          n.pinned = Boolean(n.pinned);
+          n.completed = Boolean(n.completed);
+          n.isNew = Boolean(n.isNew);
+        });
         return parsed;
       } catch (err) {
         return structuredClone(DEFAULT_BOARD_DATA);
@@ -446,6 +652,17 @@
       renderBoard();
     }
 
+    function openTutorial() {
+      tutorialBackdrop.classList.add('open');
+    }
+
+    function closeTutorial() {
+      tutorialBackdrop.classList.remove('open');
+      try {
+        localStorage.setItem(TUTORIAL_SEEN_KEY, '1');
+      } catch (_) {}
+    }
+
     /* ==========================================================================
        3. CAMERA, PAN & PINCH-ZOOM ENGINE (DESKTOP + MOBILE)
        ========================================================================== */
@@ -463,7 +680,6 @@
       const pointerX = clientX - rect.left;
       const pointerY = clientY - rect.top;
 
-      // Keep the world coordinate under the cursor/pinch center stationary
       const worldX = (pointerX - state.camera.x) / state.camera.scale;
       const worldY = (pointerY - state.camera.y) / state.camera.scale;
 
@@ -482,126 +698,181 @@
       zoomAtPoint(state.camera.scale * zoomFactor, e.clientX, e.clientY);
     }, { passive: false });
 
-    // Multi-Touch Pinch-to-Zoom & Single-Pointer Canvas Panning
+    // Background Canvas Pan & Two-Finger Canvas Pinch-to-Zoom
     let isPanning = false;
     let panStart = { x: 0, y: 0 };
-    let activeTouches = new Map();
+    let canvasTouches = new Map();
     let initialPinchDist = null;
     let initialPinchScale = 1;
 
     viewport.addEventListener('pointerdown', (e) => {
-      // Ignore if clicking inside a card or toolbar
       if (e.target.closest('.nexus-node') || e.target.closest('#toolbar')) return;
 
-      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      canvasTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      if (activeTouches.size === 1) {
+      if (canvasTouches.size === 1) {
         isPanning = true;
         viewport.classList.add('panning');
         panStart = {
           x: e.clientX - state.camera.x,
           y: e.clientY - state.camera.y
         };
-      } else if (activeTouches.size === 2) {
+      } else if (canvasTouches.size === 2) {
         isPanning = false;
-        const pts = Array.from(activeTouches.values());
+        const pts = Array.from(canvasTouches.values());
         initialPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         initialPinchScale = state.camera.scale;
       }
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (!activeTouches.has(e.pointerId)) return;
-      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (!canvasTouches.has(e.pointerId)) return;
+      canvasTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      if (activeTouches.size === 2 && initialPinchDist) {
-        const pts = Array.from(activeTouches.values());
+      if (canvasTouches.size === 2 && initialPinchDist) {
+        const pts = Array.from(canvasTouches.values());
         const currentDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         const midX = (pts[0].x + pts[1].x) / 2;
         const midY = (pts[0].y + pts[1].y) / 2;
-        const targetScale = initialPinchScale * (currentDist / initialPinchDist);
-        zoomAtPoint(targetScale, midX, midY);
-      } else if (isPanning && activeTouches.size === 1) {
+        zoomAtPoint(initialPinchScale * (currentDist / initialPinchDist), midX, midY);
+      } else if (isPanning && canvasTouches.size === 1) {
         state.camera.x = e.clientX - panStart.x;
         state.camera.y = e.clientY - panStart.y;
         applyCameraTransform();
       }
     });
 
-    function endPointerTracking(e) {
-      activeTouches.delete(e.pointerId);
-      if (activeTouches.size < 2) {
-        initialPinchDist = null;
-      }
-      if (activeTouches.size === 0 && isPanning) {
+    function endCanvasPointer(e) {
+      canvasTouches.delete(e.pointerId);
+      if (canvasTouches.size < 2) initialPinchDist = null;
+      if (canvasTouches.size === 0 && isPanning) {
         isPanning = false;
         viewport.classList.remove('panning');
         saveState();
       }
     }
 
-    window.addEventListener('pointerup', endPointerTracking);
-    window.addEventListener('pointercancel', endPointerTracking);
+    window.addEventListener('pointerup', endCanvasPointer);
+    window.addEventListener('pointercancel', endCanvasPointer);
 
     /* ==========================================================================
-       4. CARD RENDERING, DRAGGING & OVERLAP DETECTION LOGIC
+       4. CARD RENDERING, DRAG, PIN, COMPLETED TOGGLE & TWO-FINGER PINCH RESIZE
        ========================================================================== */
+    function isCustomSized(node) {
+      return (
+        Math.abs((node.width || DEFAULT_CARD_WIDTH) - DEFAULT_CARD_WIDTH) > 4 ||
+        Math.abs((node.height || DEFAULT_CARD_HEIGHT) - DEFAULT_CARD_HEIGHT) > 4
+      );
+    }
+
     function renderBoard() {
       nodesContainer.innerHTML = '';
 
       state.nodes.forEach((node) => {
         const card = document.createElement('article');
         card.className = 'nexus-node';
+        if (node.pinned) card.classList.add('pinned');
+        if (node.completed) card.classList.add('completed');
+        if (pendingConnectNodeId === node.id) card.classList.add('selected');
+
         card.dataset.id = node.id;
         card.style.left = `${node.x}px`;
         card.style.top = `${node.y}px`;
+        card.style.width = `${node.width || DEFAULT_CARD_WIDTH}px`;
+        card.style.height = `${node.height || DEFAULT_CARD_HEIGHT}px`;
 
-        if (pendingConnectNodeId === node.id) {
-          card.classList.add('selected');
-        }
+        const titlePlaceholder = node.isNew ? 'TITLE — Enter topic...' : 'Card title...';
+        const showResetSize = isCustomSized(node);
 
         card.innerHTML = `
           <div class="node-header">
-            <span class="node-tag" style="background:${node.color}"></span>
-            <input class="node-title" type="text" value="${escapeHtml(node.title)}" aria-label="Card title" />
+            <span class="drag-grip" title="${node.pinned ? 'Card is pinned' : 'Drag to move card'}">⋮⋮</span>
+            <span class="node-tag" style="background:${node.color}" title="Tap to cycle color"></span>
+            <input
+              class="node-title"
+              type="text"
+              value="${escapeHtml(node.title)}"
+              placeholder="${titlePlaceholder}"
+              aria-label="Card title"
+            />
             <div class="node-actions">
-              <button class="icon-btn btn-color" title="Cycle Tag Color">●</button>
+              ${showResetSize ? `<button class="icon-btn btn-reset-size" title="Minimize to default card size">↺</button>` : ''}
+              <button class="icon-btn btn-done ${node.completed ? 'active-done' : ''}" title="Toggle Completed">✓</button>
+              <button class="icon-btn btn-pin ${node.pinned ? 'active-pin' : ''}" title="${node.pinned ? 'Unpin card' : 'Pin card in place'}">📌</button>
               <button class="icon-btn btn-delete" title="Delete Card">✕</button>
             </div>
           </div>
           <div class="node-body">
-            <textarea class="node-content" placeholder="Write notes here...">${escapeHtml(node.content)}</textarea>
+            <textarea class="node-content" placeholder="Write notes or task details here...">${escapeHtml(node.content)}</textarea>
+            <div class="resize-handle" title="Drag corner or pinch card with two fingers to resize"></div>
           </div>
         `;
 
-        // Handle Card Selection in Connect Mode
+        // Connect Mode Selection
         card.addEventListener('click', (e) => {
           if (!connectMode) return;
           e.stopPropagation();
           handleConnectClick(node.id);
         });
 
-        // Update Title & Body Text
+        // Option A Pill Title Input Handlers
         const titleInput = card.querySelector('.node-title');
+        titleInput.addEventListener('focus', () => {
+          if (node.isNew) {
+            node.isNew = false;
+            titleInput.placeholder = 'Card title...';
+            saveState();
+          }
+        });
         titleInput.addEventListener('input', (e) => {
           node.title = e.target.value;
+          node.isNew = false;
           saveState();
         });
 
+        // Body Notes Input Handler
         const contentArea = card.querySelector('.node-content');
         contentArea.addEventListener('input', (e) => {
           node.content = e.target.value;
           saveState();
         });
 
-        // Cycle Tag Color
-        card.querySelector('.btn-color').addEventListener('click', (e) => {
+        // Cycle Color Dot
+        card.querySelector('.node-tag').addEventListener('click', (e) => {
           e.stopPropagation();
           const idx = TAG_COLORS.indexOf(node.color);
           node.color = TAG_COLORS[(idx + 1) % TAG_COLORS.length];
           renderBoard();
-          saveState();
+          saveState('Updated card color');
         });
+
+        // Toggle Completed (To-Do)
+        card.querySelector('.btn-done').addEventListener('click', (e) => {
+          e.stopPropagation();
+          node.completed = !node.completed;
+          renderBoard();
+          saveState(node.completed ? 'Marked task completed' : 'Marked task active');
+        });
+
+        // Toggle Pin / Lock Position
+        card.querySelector('.btn-pin').addEventListener('click', (e) => {
+          e.stopPropagation();
+          node.pinned = !node.pinned;
+          renderBoard();
+          saveState(node.pinned ? 'Card pinned in place' : 'Card unpinned');
+        });
+
+        // Minimize / Reset Card Dimensions to Default
+        const resetSizeBtn = card.querySelector('.btn-reset-size');
+        if (resetSizeBtn) {
+          resetSizeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            node.width = DEFAULT_CARD_WIDTH;
+            node.height = DEFAULT_CARD_HEIGHT;
+            renderBoard();
+            saveState('Restored default card size');
+          });
+        }
 
         // Delete Card
         card.querySelector('.btn-delete').addEventListener('click', (e) => {
@@ -611,42 +882,124 @@
             (c) => c.from !== node.id && c.to !== node.id
           );
           renderBoard();
-          saveState();
+          saveState('Card deleted');
         });
 
-        // Dragging Card by Header (Works on Mouse & Touch)
-        const header = card.querySelector('.node-header');
-        header.addEventListener('pointerdown', (e) => {
-          if (e.target.closest('button') || e.target.closest('input')) return;
+        // Corner Drag Resize Handle (Desktop & Touch)
+        const resizeHandle = card.querySelector('.resize-handle');
+        resizeHandle.addEventListener('pointerdown', (e) => {
           e.stopPropagation();
-
           const startX = e.clientX;
           const startY = e.clientY;
-          const origX = node.x;
-          const origY = node.y;
+          const origW = node.width || DEFAULT_CARD_WIDTH;
+          const origH = node.height || DEFAULT_CARD_HEIGHT;
 
-          header.setPointerCapture(e.pointerId);
+          resizeHandle.setPointerCapture(e.pointerId);
 
-          const onMove = (moveEvent) => {
-            const dx = (moveEvent.clientX - startX) / state.camera.scale;
-            const dy = (moveEvent.clientY - startY) / state.camera.scale;
-            node.x = Math.round(origX + dx);
-            node.y = Math.round(origY + dy);
-            card.style.left = `${node.x}px`;
-            card.style.top = `${node.y}px`;
+          const onResizeMove = (moveEvent) => {
+            const dw = (moveEvent.clientX - startX) / state.camera.scale;
+            const dh = (moveEvent.clientY - startY) / state.camera.scale;
+            node.width = Math.round(Math.min(640, Math.max(210, origW + dw)));
+            node.height = Math.round(Math.min(520, Math.max(120, origH + dh)));
+            card.style.width = `${node.width}px`;
+            card.style.height = `${node.height}px`;
             renderConnections();
             highlightOverlaps();
           };
 
-          const onUp = () => {
-            header.removeEventListener('pointermove', onMove);
-            header.removeEventListener('pointerup', onUp);
-            saveState();
+          const onResizeUp = () => {
+            resizeHandle.removeEventListener('pointermove', onResizeMove);
+            resizeHandle.removeEventListener('pointerup', onResizeUp);
+            renderBoard(); // Shows/hides the ↺ reset size icon dynamically
+            saveState('Card resized');
           };
 
-          header.addEventListener('pointermove', onMove);
-          header.addEventListener('pointerup', onUp);
+          resizeHandle.addEventListener('pointermove', onResizeMove);
+          resizeHandle.addEventListener('pointerup', onResizeUp);
         });
+
+        // Unified Card Dragging + Two-Finger Pinch-to-Expand Directly on Card
+        const cardPointers = new Map();
+        let dragStart = null;
+        let origPos = null;
+        let cardPinchStartDist = null;
+        let cardPinchStartSize = null;
+
+        card.addEventListener('pointerdown', (e) => {
+          // Allow normal typing/clicking inside inputs, textareas, buttons, and resize handle
+          if (
+            e.target.closest('button') ||
+            e.target.closest('input') ||
+            e.target.closest('textarea') ||
+            e.target.closest('.resize-handle') ||
+            e.target.closest('.node-tag')
+          ) {
+            return;
+          }
+
+          e.stopPropagation();
+          cardPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          card.setPointerCapture(e.pointerId);
+
+          if (cardPointers.size === 1 && !node.pinned) {
+            dragStart = { x: e.clientX, y: e.clientY };
+            origPos = { x: node.x, y: node.y };
+          } else if (cardPointers.size === 2) {
+            // Switch to two-finger pinch-to-resize on this card
+            dragStart = null;
+            const pts = Array.from(cardPointers.values());
+            cardPinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            cardPinchStartSize = {
+              w: node.width || DEFAULT_CARD_WIDTH,
+              h: node.height || DEFAULT_CARD_HEIGHT
+            };
+          }
+        });
+
+        card.addEventListener('pointermove', (e) => {
+          if (!cardPointers.has(e.pointerId)) return;
+          cardPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          if (cardPointers.size === 2 && cardPinchStartDist && cardPinchStartSize) {
+            const pts = Array.from(cardPointers.values());
+            const currDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            const ratio = currDist / cardPinchStartDist;
+            node.width = Math.round(Math.min(640, Math.max(210, cardPinchStartSize.w * ratio)));
+            node.height = Math.round(Math.min(520, Math.max(120, cardPinchStartSize.h * ratio)));
+            card.style.width = `${node.width}px`;
+            card.style.height = `${node.height}px`;
+            renderConnections();
+            highlightOverlaps();
+          } else if (cardPointers.size === 1 && dragStart && origPos && !node.pinned) {
+            const dx = (e.clientX - dragStart.x) / state.camera.scale;
+            const dy = (e.clientY - dragStart.y) / state.camera.scale;
+            node.x = Math.round(origPos.x + dx);
+            node.y = Math.round(origPos.y + dy);
+            card.style.left = `${node.x}px`;
+            card.style.top = `${node.y}px`;
+            renderConnections();
+            highlightOverlaps();
+          }
+        });
+
+        const endCardGesture = (e) => {
+          if (!cardPointers.has(e.pointerId)) return;
+          cardPointers.delete(e.pointerId);
+
+          if (cardPinchStartDist && cardPointers.size < 2) {
+            cardPinchStartDist = null;
+            cardPinchStartSize = null;
+            renderBoard();
+            saveState('Card resized');
+          } else if (dragStart && cardPointers.size === 0) {
+            dragStart = null;
+            origPos = null;
+            saveState();
+          }
+        };
+
+        card.addEventListener('pointerup', endCardGesture);
+        card.addEventListener('pointercancel', endCardGesture);
 
         nodesContainer.appendChild(card);
       });
@@ -655,15 +1008,15 @@
       highlightOverlaps();
     }
 
-    // Check if any two cards overlap on the canvas and flag them visually
+    // Visual Overlap Detection (Accounts for Dynamic Card Widths & Heights)
     function highlightOverlaps() {
       const cardElements = Array.from(document.querySelectorAll('.nexus-node'));
       const boxes = cardElements.map((el) => ({
         el,
         x: parseFloat(el.style.left),
         y: parseFloat(el.style.top),
-        w: el.offsetWidth || 260,
-        h: el.offsetHeight || 140
+        w: parseFloat(el.style.width) || DEFAULT_CARD_WIDTH,
+        h: parseFloat(el.style.height) || DEFAULT_CARD_HEIGHT
       }));
 
       boxes.forEach((b) => b.el.classList.remove('overlapping'));
@@ -686,33 +1039,46 @@
       }
     }
 
-    // Automatically nudge overlapping cards apart
+    // Declutter: Nudges Unpinned Overlapping Cards Apart (Respects Pinned Anchors)
     function resolveOverlaps() {
       const padding = 24;
-      const cardW = 260;
-      const cardH = 160;
 
-      for (let iter = 0; iter < 15; iter++) {
+      for (let iter = 0; iter < 18; iter++) {
         let moved = false;
         for (let i = 0; i < state.nodes.length; i++) {
           for (let j = i + 1; j < state.nodes.length; j++) {
             const a = state.nodes[i];
             const b = state.nodes[j];
-            const dx = (b.x + cardW / 2) - (a.x + cardW / 2);
-            const dy = (b.y + cardH / 2) - (a.y + cardH / 2);
-            const overlapX = (cardW + padding) - Math.abs(dx);
-            const overlapY = (cardH + padding) - Math.abs(dy);
+            if (a.pinned && b.pinned) continue;
+
+            const aw = a.width || DEFAULT_CARD_WIDTH;
+            const ah = a.height || DEFAULT_CARD_HEIGHT;
+            const bw = b.width || DEFAULT_CARD_WIDTH;
+            const bh = b.height || DEFAULT_CARD_HEIGHT;
+
+            const dx = (b.x + bw / 2) - (a.x + aw / 2);
+            const dy = (b.y + bh / 2) - (a.y + ah / 2);
+            const overlapX = ((aw + bw) / 2 + padding) - Math.abs(dx);
+            const overlapY = ((ah + bh) / 2 + padding) - Math.abs(dy);
 
             if (overlapX > 0 && overlapY > 0) {
               moved = true;
               if (overlapX < overlapY) {
-                const shift = overlapX / 2;
-                a.x -= dx >= 0 ? shift : -shift;
-                b.x += dx >= 0 ? shift : -shift;
+                const dir = dx >= 0 ? 1 : -1;
+                if (a.pinned) b.x += overlapX * dir;
+                else if (b.pinned) a.x -= overlapX * dir;
+                else {
+                  a.x -= (overlapX / 2) * dir;
+                  b.x += (overlapX / 2) * dir;
+                }
               } else {
-                const shift = overlapY / 2;
-                a.y -= dy >= 0 ? shift : -shift;
-                b.y += dy >= 0 ? shift : -shift;
+                const dir = dy >= 0 ? 1 : -1;
+                if (a.pinned) b.y += overlapY * dir;
+                else if (b.pinned) a.y -= overlapY * dir;
+                else {
+                  a.y -= (overlapY / 2) * dir;
+                  b.y += (overlapY / 2) * dir;
+                }
               }
             }
           }
@@ -735,10 +1101,10 @@
         const toNode = state.nodes.find((n) => n.id === conn.to);
         if (!fromNode || !toNode) return;
 
-        const x1 = fromNode.x + 130;
-        const y1 = fromNode.y + 70;
-        const x2 = toNode.x + 130;
-        const y2 = toNode.y + 70;
+        const x1 = fromNode.x + (fromNode.width || DEFAULT_CARD_WIDTH) / 2;
+        const y1 = fromNode.y + (fromNode.height || DEFAULT_CARD_HEIGHT) / 2;
+        const x2 = toNode.x + (toNode.width || DEFAULT_CARD_WIDTH) / 2;
+        const y2 = toNode.y + (toNode.height || DEFAULT_CARD_HEIGHT) / 2;
 
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         const midX = (x1 + x2) / 2;
@@ -755,7 +1121,7 @@
     function handleConnectClick(nodeId) {
       if (!pendingConnectNodeId) {
         pendingConnectNodeId = nodeId;
-        statusPill.textContent = 'Select a second card to connect...';
+        statusPill.textContent = 'Tap a second card to connect...';
         renderBoard();
         return;
       }
@@ -793,16 +1159,21 @@
        ========================================================================== */
     document.getElementById('btn-add-node').addEventListener('click', () => {
       const rect = viewport.getBoundingClientRect();
-      const centerX = (rect.width / 2 - state.camera.x) / state.camera.scale - 130;
-      const centerY = (rect.height / 2 - state.camera.y) / state.camera.scale - 70;
+      const centerX = (rect.width / 2 - state.camera.x) / state.camera.scale - DEFAULT_CARD_WIDTH / 2;
+      const centerY = (rect.height / 2 - state.camera.y) / state.camera.scale - DEFAULT_CARD_HEIGHT / 2;
 
       state.nodes.push({
         id: 'node-' + Date.now(),
         x: Math.round(centerX + (Math.random() * 40 - 20)),
         y: Math.round(centerY + (Math.random() * 40 - 20)),
-        title: 'New Concept',
+        width: DEFAULT_CARD_WIDTH,
+        height: DEFAULT_CARD_HEIGHT,
+        title: '',
         content: '',
-        color: TAG_COLORS[state.nodes.length % TAG_COLORS.length]
+        color: TAG_COLORS[state.nodes.length % TAG_COLORS.length],
+        pinned: false,
+        completed: false,
+        isNew: true
       });
 
       renderBoard();
@@ -832,9 +1203,16 @@
     });
 
     document.getElementById('btn-reset-view').addEventListener('click', () => {
-      state.camera = { x: 80, y: 100, scale: 1 };
+      state.camera = { x: 70, y: 95, scale: 1 };
       applyCameraTransform();
       saveState('View centered');
+    });
+
+    document.getElementById('btn-help').addEventListener('click', openTutorial);
+    document.getElementById('btn-close-tutorial').addEventListener('click', closeTutorial);
+    document.getElementById('btn-got-it').addEventListener('click', closeTutorial);
+    tutorialBackdrop.addEventListener('click', (e) => {
+      if (e.target === tutorialBackdrop) closeTutorial();
     });
 
     document.getElementById('btn-reset-default').addEventListener('click', resetToDefaultBoard);
@@ -847,9 +1225,12 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Boot Application
+    // Boot Application & Show Guide Automatically on First Launch
     applyCameraTransform();
     renderBoard();
+    if (!localStorage.getItem(TUTORIAL_SEEN_KEY)) {
+      openTutorial();
+    }
   </script>
 </body>
 </html>
