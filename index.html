@@ -1837,4 +1837,456 @@
         let cardPinchStartSize = null;
         let cardPinchResized = false;
 
-        card
+        card.addEventListener('pointerdown', (e) => {
+          if (
+            e.target.closest('button') ||
+            e.target.closest('input') ||
+            e.target.closest('textarea') ||
+            e.target.closest('.resize-handle') ||
+            e.target.closest('.node-tag') ||
+            e.target.closest('.anchor-port')
+          ) {
+            return;
+          }
+
+          e.stopPropagation();
+          closeConnPopover();
+          closeQuickHelp();
+          cardPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          card.setPointerCapture(e.pointerId);
+
+          if (cardPointers.size === 1 && !node.pinned) {
+            dragStart = { x: e.clientX, y: e.clientY };
+            origPos = { x: node.x, y: node.y };
+            cardMoved = false;
+          } else if (cardPointers.size === 2) {
+            dragStart = null;
+            cardPinchResized = false;
+            const pts = Array.from(cardPointers.values());
+            cardPinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            cardPinchStartSize = {
+              w: node.width || DEFAULT_CARD_WIDTH,
+              h: node.height || DEFAULT_CARD_HEIGHT
+            };
+          }
+        });
+
+        card.addEventListener('pointermove', (e) => {
+          if (!cardPointers.has(e.pointerId)) return;
+          cardPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          if (cardPointers.size === 2 && cardPinchStartDist && cardPinchStartSize) {
+            if (!cardPinchResized) {
+              recordUndoCheckpoint();
+              cardPinchResized = true;
+            }
+            const pts = Array.from(cardPointers.values());
+            const currDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            const ratio = currDist / cardPinchStartDist;
+            node.width = Math.round(Math.min(640, Math.max(240, cardPinchStartSize.w * ratio)));
+            node.height = Math.round(Math.min(520, Math.max(130, cardPinchStartSize.h * ratio)));
+            card.style.width = `${node.width}px`;
+            card.style.height = `${node.height}px`;
+            updateCardPortsDOM(card, node);
+            renderConnections();
+            highlightOverlaps();
+          } else if (cardPointers.size === 1 && dragStart && origPos && !node.pinned) {
+            const dx = (e.clientX - dragStart.x) / state.camera.scale;
+            const dy = (e.clientY - dragStart.y) / state.camera.scale;
+            if (!cardMoved && (Math.abs(dx) > 1 || Math.abs(dy) > 1)) {
+              recordUndoCheckpoint();
+              cardMoved = true;
+            }
+            node.x = Math.round(origPos.x + dx);
+            node.y = Math.round(origPos.y + dy);
+            card.style.left = `${node.x}px`;
+            card.style.top = `${node.y}px`;
+            renderConnections();
+            highlightOverlaps();
+          }
+        });
+
+        const endCardGesture = (e) => {
+          if (!cardPointers.has(e.pointerId)) return;
+          cardPointers.delete(e.pointerId);
+
+          if (cardPinchStartDist && cardPointers.size < 2) {
+            cardPinchStartDist = null;
+            cardPinchStartSize = null;
+            if (cardPinchResized) {
+              renderBoard();
+              saveState('Card resized');
+            }
+          } else if (dragStart && cardPointers.size === 0) {
+            dragStart = null;
+            origPos = null;
+            if (cardMoved) {
+              saveState();
+            }
+          }
+        };
+
+        card.addEventListener('pointerup', endCardGesture);
+        card.addEventListener('pointercancel', endCardGesture);
+
+        nodesContainer.appendChild(card);
+      });
+
+      renderConnections();
+      highlightOverlaps();
+      updateCompletedDrawer();
+    }
+
+    function positionPortElement(portEl, anchor, w, h) {
+      const t = Math.min(0.94, Math.max(0.06, anchor.t));
+      if (anchor.edge === 'top') {
+        portEl.style.left = `${w * t}px`;
+        portEl.style.top = '0px';
+      } else if (anchor.edge === 'bottom') {
+        portEl.style.left = `${w * t}px`;
+        portEl.style.top = `${h}px`;
+      } else if (anchor.edge === 'left') {
+        portEl.style.left = '0px';
+        portEl.style.top = `${h * t}px`;
+      } else {
+        portEl.style.left = `${w}px`;
+        portEl.style.top = `${h * t}px`;
+      }
+    }
+
+    function updateCardPortsDOM(cardEl, node) {
+      const w = node.width || DEFAULT_CARD_WIDTH;
+      const h = node.height || DEFAULT_CARD_HEIGHT;
+      (node.anchors || []).forEach((anc) => {
+        const portEl = cardEl.querySelector(`.anchor-port[data-anchor-id="${anc.id}"]`);
+        if (portEl) positionPortElement(portEl, anc, w, h);
+      });
+    }
+
+    function highlightOverlaps() {
+      const cardElements = Array.from(document.querySelectorAll('.nexus-node'));
+      const boxes = cardElements.map((el) => ({
+        el,
+        x: parseFloat(el.style.left),
+        y: parseFloat(el.style.top),
+        w: parseFloat(el.style.width) || DEFAULT_CARD_WIDTH,
+        h: parseFloat(el.style.height) || DEFAULT_CARD_HEIGHT
+      }));
+
+      boxes.forEach((b) => b.el.classList.remove('overlapping'));
+
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i];
+          const b = boxes[j];
+          const overlaps =
+            a.x < b.x + b.w &&
+            a.x + a.w > b.x &&
+            a.y < b.y + b.h &&
+            a.y + a.h > b.y;
+
+          if (overlaps) {
+            a.el.classList.add('overlapping');
+            b.el.classList.add('overlapping');
+          }
+        }
+      }
+    }
+
+    function resolveOverlaps() {
+      recordUndoCheckpoint();
+      const padding = 28;
+
+      for (let iter = 0; iter < 18; iter++) {
+        let moved = false;
+        for (let i = 0; i < state.nodes.length; i++) {
+          for (let j = i + 1; j < state.nodes.length; j++) {
+            const a = state.nodes[i];
+            const b = state.nodes[j];
+            if (a.pinned && b.pinned) continue;
+
+            const aw = a.width || DEFAULT_CARD_WIDTH;
+            const ah = a.height || DEFAULT_CARD_HEIGHT;
+            const bw = b.width || DEFAULT_CARD_WIDTH;
+            const bh = b.height || DEFAULT_CARD_HEIGHT;
+
+            const dx = (b.x + bw / 2) - (a.x + aw / 2);
+            const dy = (b.y + bh / 2) - (a.y + ah / 2);
+            const overlapX = ((aw + bw) / 2 + padding) - Math.abs(dx);
+            const overlapY = ((ah + bh) / 2 + padding) - Math.abs(dy);
+
+            if (overlapX > 0 && overlapY > 0) {
+              moved = true;
+              if (overlapX < overlapY) {
+                const dir = dx >= 0 ? 1 : -1;
+                if (a.pinned) b.x += overlapX * dir;
+                else if (b.pinned) a.x -= overlapX * dir;
+                else {
+                  a.x -= (overlapX / 2) * dir;
+                  b.x += (overlapX / 2) * dir;
+                }
+              } else {
+                const dir = dy >= 0 ? 1 : -1;
+                if (a.pinned) b.y += overlapY * dir;
+                else if (b.pinned) a.y -= overlapY * dir;
+                else {
+                  a.y -= (overlapY / 2) * dir;
+                  b.y += (overlapY / 2) * dir;
+                }
+              }
+            }
+          }
+        }
+        if (!moved) break;
+      }
+
+      closeDrawer();
+      renderBoard();
+      saveState('Cards arranged');
+    }
+
+    /* ==========================================================================
+       6. SVG ANCHOR-TO-ANCHOR CONNECTION LINES & UNLINK/LABEL POPOVER
+       ========================================================================== */
+    function getEdgeNormalOffset(edge, dist = 55) {
+      if (edge === 'top') return { dx: 0, dy: -dist };
+      if (edge === 'bottom') return { dx: 0, dy: dist };
+      if (edge === 'left') return { dx: -dist, dy: 0 };
+      return { dx: dist, dy: 0 };
+    }
+
+    function renderConnections() {
+      connectionsGroup.innerHTML = '';
+
+      state.connections.forEach((conn) => {
+        const fromNode = state.nodes.find((n) => n.id === conn.fromNode);
+        const toNode = state.nodes.find((n) => n.id === conn.toNode);
+        if (!fromNode || !toNode) return;
+
+        const fromAnc = (fromNode.anchors || []).find((a) => a.id === conn.fromAnchor) || fromNode.anchors[0];
+        const toAnc = (toNode.anchors || []).find((a) => a.id === conn.toAnchor) || toNode.anchors[0];
+        if (!fromAnc || !toAnc) return;
+
+        const p1 = getAnchorWorldCoords(fromNode, fromAnc);
+        const p2 = getAnchorWorldCoords(toNode, toAnc);
+
+        const n1 = getEdgeNormalOffset(fromAnc.edge, 55);
+        const n2 = getEdgeNormalOffset(toAnc.edge, 55);
+
+        const c1x = p1.x + n1.dx;
+        const c1y = p1.y + n1.dy;
+        const c2x = p2.x + n2.dx;
+        const c2y = p2.y + n2.dy;
+
+        const d = `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
+
+        const midX = 0.125 * p1.x + 0.375 * c1x + 0.375 * c2x + 0.125 * p2.x;
+        const midY = 0.125 * p1.y + 0.375 * c1y + 0.375 * c2y + 0.125 * p2.y;
+
+        const visiblePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        visiblePath.setAttribute('d', d);
+        visiblePath.setAttribute('stroke', 'rgba(56, 189, 248, 0.72)');
+        visiblePath.setAttribute('stroke-width', '2.5');
+        visiblePath.setAttribute('fill', 'none');
+        visiblePath.setAttribute('marker-end', 'url(#arrow-head)');
+        connectionsGroup.appendChild(visiblePath);
+
+        const hitPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        hitPath.setAttribute('d', d);
+        hitPath.setAttribute('stroke', 'transparent');
+        hitPath.setAttribute('stroke-width', '16');
+        hitPath.setAttribute('fill', 'none');
+        hitPath.classList.add('conn-hit-area');
+        hitPath.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openConnPopover(conn.id, e.clientX, e.clientY);
+        });
+        connectionsGroup.appendChild(hitPath);
+
+        const labelText = (conn.label || '').trim();
+        const pillW = labelText ? Math.max(46, labelText.length * 6.8 + 18) : 24;
+        const pillH = 20;
+
+        const pillGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        pillGroup.classList.add('conn-pill-group');
+        pillGroup.setAttribute('transform', `translate(${midX}, ${midY})`);
+
+        const pillRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        pillRect.setAttribute('x', -pillW / 2);
+        pillRect.setAttribute('y', -pillH / 2);
+        pillRect.setAttribute('width', pillW);
+        pillRect.setAttribute('height', pillH);
+        pillRect.setAttribute('rx', 10);
+        pillRect.classList.add('conn-pill-bg');
+
+        const pillLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        pillLabel.classList.add('conn-pill-text');
+        pillLabel.textContent = labelText || '•••';
+
+        pillGroup.appendChild(pillRect);
+        pillGroup.appendChild(pillLabel);
+        pillGroup.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openConnPopover(conn.id, e.clientX, e.clientY);
+        });
+
+        connectionsGroup.appendChild(pillGroup);
+      });
+    }
+
+    let popoverLabelUndoRecorded = false;
+
+    function openConnPopover(connId, clientX, clientY) {
+      const conn = state.connections.find((c) => c.id === connId);
+      if (!conn) return;
+
+      closeQuickHelp();
+      activeConnIdForPopover = connId;
+      popoverLabelUndoRecorded = false;
+      connLabelInput.value = conn.label || '';
+
+      const left = Math.min(window.innerWidth - 245, Math.max(12, clientX - 115));
+      const top = Math.min(window.innerHeight - 115, Math.max(64, clientY + 12));
+      connPopover.style.left = `${left}px`;
+      connPopover.style.top = `${top}px`;
+      connPopover.classList.add('open');
+      connLabelInput.focus();
+    }
+
+    function closeConnPopover() {
+      activeConnIdForPopover = null;
+      popoverLabelUndoRecorded = false;
+      connPopover.classList.remove('open');
+    }
+
+    connLabelInput.addEventListener('input', (e) => {
+      if (!activeConnIdForPopover) return;
+      const conn = state.connections.find((c) => c.id === activeConnIdForPopover);
+      if (conn) {
+        if (!popoverLabelUndoRecorded) {
+          recordUndoCheckpoint();
+          popoverLabelUndoRecorded = true;
+        }
+        conn.label = e.target.value;
+        renderConnections();
+        saveState('Updated link label');
+      }
+    });
+
+    connLabelInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') closeConnPopover();
+    });
+
+    document.getElementById('btn-conn-flip').addEventListener('click', () => {
+      if (!activeConnIdForPopover) return;
+      const conn = state.connections.find((c) => c.id === activeConnIdForPopover);
+      if (conn) {
+        recordUndoCheckpoint();
+        [conn.fromNode, conn.toNode] = [conn.toNode, conn.fromNode];
+        [conn.fromAnchor, conn.toAnchor] = [conn.toAnchor, conn.fromAnchor];
+        renderConnections();
+        saveState('Flipped connection direction');
+      }
+    });
+
+    document.getElementById('btn-conn-unlink').addEventListener('click', () => {
+      if (!activeConnIdForPopover) return;
+      recordUndoCheckpoint();
+      state.connections = state.connections.filter((c) => c.id !== activeConnIdForPopover);
+      closeConnPopover();
+      renderConnections();
+      saveState('Connection unlinked');
+    });
+
+    /* ==========================================================================
+       7. TOOLBAR, QUICK-HELP, DRAWER & MODAL EVENT HANDLERS
+       ========================================================================== */
+    document.getElementById('btn-add-node').addEventListener('click', () => {
+      closeConnPopover();
+      closeQuickHelp();
+      recordUndoCheckpoint();
+      const rect = viewport.getBoundingClientRect();
+      const centerX = (rect.width / 2 - state.camera.x) / state.camera.scale - DEFAULT_CARD_WIDTH / 2;
+      const centerY = (rect.height / 2 - state.camera.y) / state.camera.scale - DEFAULT_CARD_HEIGHT / 2;
+      const newId = 'node-' + Date.now();
+
+      state.nodes.push({
+        id: newId,
+        x: Math.round(centerX + (Math.random() * 40 - 20)),
+        y: Math.round(centerY + (Math.random() * 40 - 20)),
+        width: DEFAULT_CARD_WIDTH,
+        height: DEFAULT_CARD_HEIGHT,
+        title: '',
+        content: '',
+        color: TAG_COLORS[state.nodes.length % TAG_COLORS.length],
+        pinned: false,
+        completed: false,
+        isNew: true,
+        anchors: [
+          { id: 'anc-' + newId + '-1', edge: 'right', t: 0.5 }
+        ]
+      });
+
+      renderBoard();
+      saveState('Added new card');
+    });
+
+    btnUndo.addEventListener('click', performUndo);
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      const rect = viewport.getBoundingClientRect();
+      zoomAtPoint(state.camera.scale * 1.15, rect.width / 2, rect.height / 2);
+    });
+
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      const rect = viewport.getBoundingClientRect();
+      zoomAtPoint(state.camera.scale * 0.85, rect.width / 2, rect.height / 2);
+    });
+
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      state.camera = { x: 45, y: 85, scale: 1 };
+      applyCameraTransform();
+      saveState('View centered');
+    });
+
+    // Quick Help "?" Popover Listeners
+    document.getElementById('btn-quick-help').addEventListener('click', toggleQuickHelp);
+    document.getElementById('btn-close-quick-help').addEventListener('click', closeQuickHelp);
+    document.getElementById('btn-open-full-guide').addEventListener('click', openTutorial);
+
+    // Slide-Over Drawer Listeners
+    document.getElementById('btn-open-drawer').addEventListener('click', () => openDrawer('completed'));
+    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+    drawerBackdrop.addEventListener('click', closeDrawer);
+
+    document.querySelectorAll('.drawer-tab').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => switchDrawerTab(tabBtn.dataset.tab));
+    });
+
+    document.getElementById('btn-auto-arrange').addEventListener('click', resolveOverlaps);
+    document.getElementById('btn-reset-default').addEventListener('click', resetToDefaultBoard);
+    document.getElementById('btn-drawer-reset').addEventListener('click', resetToDefaultBoard);
+
+    // Full Tutorial Modal Listeners
+    document.getElementById('btn-help').addEventListener('click', openTutorial);
+    document.getElementById('btn-close-tutorial').addEventListener('click', closeTutorial);
+    document.getElementById('btn-got-it').addEventListener('click', closeTutorial);
+    tutorialBackdrop.addEventListener('click', (e) => {
+      if (e.target === tutorialBackdrop) closeTutorial();
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Boot Application directly into the interactive starter guide board
+    syncUndoButton();
+    applyCameraTransform();
+    renderBoard();
+  </script>
+</body>
+</html>
