@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusWeb — Visual Brainstorming & Project Web</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #090d16;
+      color: #f1f5f9;
+      user-select: none;
+    }
+
+    /* Subtle infinite dot-grid canvas background */
+    #canvas-container {
+      background-color: #090d16;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 24px 24px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-container.panning {
+      cursor: grabbing;
+    }
+
+    #canvas-container.connect-mode {
+      cursor: crosshair;
+    }
+
+    /* Smooth transitions only during programmatic auto-sort/group layouts */
+    .node-card.animate-layout {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .node-card {
+      transition: box-shadow 0.2s ease, border-color 0.2s ease, width 0.2s ease, opacity 0.2s ease;
+    }
+
+    /* Allow normal text selection inside inputs/textareas */
+    .node-card input,
+    .node-card textarea,
+    input[type="text"],
+    select {
+      user-select: text;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+
+    /* Edge hover & click interactivity */
+    .edge-hit-area {
+      cursor: pointer;
+      pointer-events: stroke;
+    }
+    .edge-group:hover .edge-visible {
+      stroke: #38bdf8;
+      stroke-width: 3;
+    }
+    .edge-group:hover .edge-label-pill {
+      stroke: #38bdf8;
+    }
+  </style>
+</head>
+<body class="flex flex-col w-full h-screen overflow-hidden">
+
+  <!-- Top Navigation & Control Toolbar -->
+  <header class="z-30 flex-shrink-0 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+    <!-- Left: Brand + Primary Creation Actions -->
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-2 pr-2 border-r border-slate-800">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 via-cyan-500 to-emerald-400 flex items-center justify-center shadow-md shadow-indigo-500/20">
+          <svg class="w-4 h-4 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <circle cx="6" cy="6" r="2.5"></circle>
+            <circle cx="18" cy="7" r="2.5"></circle>
+            <circle cx="12" cy="18" r="2.5"></circle>
+            <path d="M8.2 7.2L15.6 7M7.2 8.2L10.8 15.8M16.8 9.2L13.2 15.8"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-white leading-none">NexusWeb</h1>
+          <span class="text-[10px] text-slate-400 leading-none">Idea &amp; Overlap Map</span>
+        </div>
+      </div>
+
+      <!-- Add Idea Button -->
+      <button id="btn-add-node" title="Add a new idea card (or double-click canvas)" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm shadow-indigo-600/30 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Add Idea</span>
+      </button>
+
+      <!-- Connect Mode Toggle -->
+      <button id="btn-connect-mode" title="Click two nodes to link overlapping ideas" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span id="connect-mode-text">Link Ideas</span>
+      </button>
+
+      <!-- Auto-Discover Overlaps Button -->
+      <button id="btn-discover-overlaps" title="Scan cards for shared keywords & concepts and suggest connections" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-violet-950/80 border border-slate-700 hover:border-violet-500/60 text-violet-300 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5 text-violet-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        <span>Find Overlaps</span>
+        <span id="overlap-suggestion-badge" class="hidden px-1.5 py-0.5 rounded-full bg-violet-500 text-white text-[10px] font-bold leading-none">0</span>
+      </button>
+    </div>
+
+    <!-- Center: Filter, Card Size & Auto-Sort Tools -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      <!-- Live Search Filter -->
+      <div class="relative">
+        <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="filter-search" type="text" placeholder="Search ideas..." class="w-32 sm:w-40 bg-slate-800/90 border border-slate-700 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+      </div>
+
+      <!-- Concept Filter -->
+      <select id="filter-concept" title="Filter by Concept" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 cursor-pointer">
+        <option value="ALL">All Concepts</option>
+      </select>
+
+      <!-- Priority Filter -->
+      <select id="filter-priority" title="Filter by Priority" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 cursor-pointer">
+        <option value="ALL">All Priorities</option>
+        <option value="P1">P1 — High</option>
+        <option value="P2">P2 — Medium</option>
+        <option value="P3">P3 — Low</option>
+        <option value="Backlog">Backlog</option>
+      </select>
+
+      <div class="h-4 w-px bg-slate-800 mx-0.5 hidden sm:block"></div>
+
+      <!-- Global Card Minimize / Normal Toggle -->
+      <button id="btn-minimize-all" title="Minimize all cards to compact title view" class="px-2 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition cursor-pointer">
+        Minimize All
+      </button>
+      <button id="btn-restore-all" title="Restore all cards to normal size" class="px-2 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition cursor-pointer">
+        Normal All
+      </button>
+
+      <div class="h-4 w-px bg-slate-800 mx-0.5 hidden sm:block"></div>
+
+      <!-- Auto-Sort by Priority -->
+      <button id="btn-sort-priority" title="Arrange ideas into columns by priority" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-medium flex items-center gap-1 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
+        <span>Sort Priority</span>
+      </button>
+
+      <!-- Group by Concept -->
+      <button id="btn-group-concept" title="Cluster ideas by Concept and rank by Priority inside each group" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-medium flex items-center gap-1 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Group Concepts</span>
+      </button>
+    </div>
+
+    <!-- Right: Completed Drawer + JSON Save/Load + Reset -->
+    <div class="flex items-center gap-1.5">
+      <!-- Completed Archive Toggle -->
+      <button id="btn-toggle-completed" title="View completed & processed tasks" class="px-2.5 py-1.5 rounded-lg bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-700/60 text-emerald-300 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+        <span>Completed</span>
+        <span id="completed-count-badge" class="px-1.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-200 leading-none">0</span>
+      </button>
+
+      <button id="btn-export-json" title="Download board as JSON file" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        <span class="hidden md:inline">Export</span>
+      </button>
+
+      <label for="input-import-json" title="Load a saved JSON map" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+        <span class="hidden md:inline">Import</span>
+      </label>
+      <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+
+      <button id="btn-reset-sample" title="Reset to sample project web" class="px-2 py-1.5 rounded-lg bg-slate-800/70 hover:bg-rose-950/70 border border-slate-700 hover:border-rose-700/60 text-slate-400 hover:text-rose-300 text-xs transition cursor-pointer">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- Status Banner for Connect Mode -->
+  <div id="connect-banner" class="hidden flex-shrink-0 z-20 bg-cyan-950/90 border-b border-cyan-700/70 px-4 py-1.5 text-xs text-cyan-200 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <span class="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+      <span id="connect-banner-msg"><strong>Link Mode Active:</strong> Click a source idea card, then click a target idea card to connect overlaps.</span>
+    </div>
+    <button id="btn-cancel-connect" class="text-xs underline hover:text-white cursor-pointer">Cancel (Esc)</button>
+  </div>
+
+  <!-- Proactive Overlap Discovery Prompt Banner -->
+  <div id="overlap-prompt-bar" class="hidden flex-shrink-0 z-20 bg-violet-950/95 backdrop-blur-md border-b border-violet-600/60 px-4 py-2 text-xs text-violet-100 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+      <span class="flex-shrink-0 w-6 h-6 rounded-lg bg-violet-500/25 border border-violet-400/50 flex items-center justify-center text-violet-300">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+      </span>
+      <div id="overlap-prompt-text" class="truncate"></div>
+    </div>
+    <div class="flex items-center gap-1.5 flex-shrink-0">
+      <button id="btn-accept-overlap" class="px-3 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-semibold transition cursor-pointer">
+        Connect Ideas
+      </button>
+      <button id="btn-edit-overlap" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-medium transition cursor-pointer">
+        Custom Label
+      </button>
+      <button id="btn-dismiss-overlap" class="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 font-medium transition cursor-pointer">
+        Ignore
+      </button>
+      <button id="btn-close-overlap-bar" title="Hide suggestions for now" class="ml-1 w-6 h-6 rounded-lg hover:bg-violet-900/70 text-violet-300 flex items-center justify-center cursor-pointer">✕</button>
+    </div>
+  </div>
+
+  <!-- Main Infinite Canvas Area -->
+  <main id="canvas-container" class="relative flex-1 min-h-0 w-full overflow-hidden">
+    <!-- World Transform Container (Pan & Zoom applied here) -->
+    <div id="world-layer" class="absolute top-0 left-0 origin-top-left" style="transform: translate(0px, 0px) scale(1);">
+      <!-- Optional Column Backdrop Headers (shown after Auto-Sort / Group) -->
+      <div id="layout-guides-layer" class="pointer-events-none absolute top-0 left-0"></div>
+
+      <!-- SVG Layer for Connections / Overlaps -->
+      <svg id="edges-layer" class="overflow-visible pointer-events-none" width="1" height="1">
+        <defs>
+          <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#64748b" />
+          </marker>
+          <marker id="arrowhead-overlap" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#22d3ee" />
+          </marker>
+        </defs>
+        <g id="edges-group"></g>
+        <!-- Temporary live wire while dragging a connection -->
+        <path id="temp-edge-path" d="" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6,4" class="hidden pointer-events-none" />
+      </svg>
+
+      <!-- HTML Layer for Interactive Idea Cards -->
+      <div id="nodes-layer" class="absolute top-0 left-0"></div>
+    </div>
+
+    <!-- Slide-Over Completed / Processed Tasks Drawer -->
+    <aside id="completed-drawer" class="hidden z-30 absolute top-3 right-3 bottom-14 w-80 sm:w-96 bg-slate-900/95 backdrop-blur-md border border-slate-700/90 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+          </span>
+          <div>
+            <h2 class="text-xs font-bold text-white uppercase tracking-wider">Completed &amp; Processed</h2>
+            <p class="text-[11px] text-slate-400">Finished ideas archived off the active map</p>
+          </div>
+        </div>
+        <button id="btn-close-completed" class="w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <!-- Ghost Visibility & Clear Controls -->
+      <div class="px-4 py-2 bg-slate-950/60 border-b border-slate-800/80 flex items-center justify-between text-[11px]">
+        <label class="flex items-center gap-2 text-slate-300 cursor-pointer">
+          <input id="toggle-completed-ghosts" type="checkbox" class="rounded accent-emerald-500 cursor-pointer" />
+          <span>Show ghosts on canvas</span>
+        </label>
+        <button id="btn-clear-completed" class="text-rose-400 hover:text-rose-300 hover:underline cursor-pointer">Clear Archive</button>
+      </div>
+
+      <!-- Completed Items List -->
+      <div id="completed-list" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+    </aside>
+
+    <!-- Bottom-Left Quick Tips & Stats Pill -->
+    <div class="z-20 absolute bottom-3 left-3 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-1.5 text-[11px] text-slate-400 flex flex-wrap items-center gap-3 shadow-lg">
+      <span id="stats-readout" class="text-slate-300 font-medium">0 active • 0 done</span>
+      <span class="hidden sm:inline text-slate-600">|</span>
+      <span class="hidden sm:inline">Double-click canvas to add • Drag right dot to link • <kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-300">–</kbd> minimize / <kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-300">⤢</kbd> expand</span>
+    </div>
+
+    <!-- Bottom-Right Zoom & Viewport Controls -->
+    <div class="z-20 absolute bottom-3 right-3 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl p-1 flex items-center gap-1 shadow-lg">
+      <button id="btn-zoom-out" title="Zoom Out" class="w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-300 text-sm font-bold flex items-center justify-center cursor-pointer">−</button>
+      <span id="zoom-readout" class="px-2 text-xs font-mono text-slate-300 min-w-[48px] text-center">100%</span>
+      <button id="btn-zoom-in" title="Zoom In" class="w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-300 text-sm font-bold flex items-center justify-center cursor-pointer">+</button>
+      <div class="w-px h-4 bg-slate-800 mx-0.5"></div>
+      <button id="btn-fit-view" title="Center & Fit All Ideas" class="px-2.5 h-7 rounded-lg hover:bg-slate-800 text-xs text-slate-300 font-medium cursor-pointer">Fit</button>
+    </div>
+
+    <!-- Non-blocking Toast Notification -->
+    <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 z-40 absolute top-4 left-1/2 -translate-x-1/2 bg-slate-800/95 border border-slate-700 text-slate-100 text-xs font-medium px-4 py-2 rounded-full shadow-xl"></div>
+  </main>
+
+  <!-- Custom Input Modal (Replaces window.prompt for Edge Labels) -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+      <h2 id="modal-title" class="text-sm font-bold text-white mb-1">Describe Overlap / Connection</h2>
+      <p id="modal-subtitle" class="text-xs text-slate-400 mb-3">How do these two ideas or projects connect?</p>
+      <input id="modal-input" type="text" placeholder="e.g., Shares auth logic, Depends on, Overlaps..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 mb-4" />
+      <div class="flex items-center justify-between gap-2">
+        <button id="modal-btn-delete" class="hidden px-3 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-800 text-rose-300 text-xs font-medium cursor-pointer">Remove Link</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="modal-btn-cancel" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium cursor-pointer">Cancel</button>
+          <button id="modal-btn-save" class="px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-semibold text-xs cursor-pointer">Save Link</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. STATE & CONSTANTS
+      // =========================================================================
+      const STORAGE_KEY = 'nexusweb_brainstorm_state_v2';
+
+      const PRIORITY_META = {
+        P1: { label: 'P1 High', rank: 1, badgeBg: 'bg-rose-500/20', badgeText: 'text-rose-300', badgeBorder: 'border-rose-500/40', dot: '#fb7185' },
+        P2: { label: 'P2 Med', rank: 2, badgeBg: 'bg-amber-500/20', badgeText: 'text-amber-300', badgeBorder: 'border-amber-500/40', dot: '#fbbf24' },
+        P3: { label: 'P3 Low', rank: 3, badgeBg: 'bg-sky-500/20', badgeText: 'text-sky-300', badgeBorder: 'border-sky-500/40', dot: '#38bdf8' },
+        Backlog: { label: 'Backlog', rank: 4, badgeBg: 'bg-slate-700/50', badgeText: 'text-slate-300', badgeBorder: 'border-slate-600/50', dot: '#94a3b8' }
+      };
+
+      const CONCEPT_PALETTE = [
+        { border: '#6366f1', bg: 'rgba(99, 102, 241, 0.14)', text: '#a5b4fc' },
+        { border: '#10b981', bg: 'rgba(16, 185, 129, 0.14)', text: '#6ee7b7' },
+        { border: '#06b6d4', bg: 'rgba(6, 182, 212, 0.14)', text: '#67e8f9' },
+        { border: '#f59e0b', bg: 'rgba(245, 158, 11, 0.14)', text: '#fcd34d' },
+        { border: '#ec4899', bg: 'rgba(236, 72, 153, 0.14)', text: '#f9a8d4' },
+        { border: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.14)', text: '#c4b5fd' }
+      ];
+
+      function getConceptStyle(conceptName) {
+        const clean = (conceptName || 'General').trim();
+        let hash = 0;
+        for (let i = 0; i < clean.length; i++) {
+          hash = clean.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        return CONCEPT_PALETTE[Math.abs(hash) % CONCEPT_PALETTE.length];
+      }
+
+      // Application State
+      let state = {
+        nodes: [],
+        edges: [],
+        viewport: { x: 80, y: 80, scale: 1 },
+        showCompletedGhosts: false,
+        dismissedPairs: []
+      };
+
+      // Interaction & Filter State
+      let selectedNodeId = null;
+      let connectMode = false;
+      let connectSourceId = null;
+      let draggingNode = null;
+      let dragOffset = { x: 0, y: 0 };
+      let draggingWireFromId = null;
+      let isPanning = false;
+      let panStart = { x: 0, y: 0 };
+      let filterConcept = 'ALL';
+      let filterPriority = 'ALL';
+      let filterSearch = '';
+      let suggestedOverlaps = [];
+      let overlapScanTimer = null;
+      let overlapPromptDismissedUntilNextScan = false;
+
+      // DOM References
+      const canvasContainer = document.getElementById('canvas-container');
+      const worldLayer = document.getElementById('world-layer');
+      const nodesLayer = document.getElementById('nodes-layer');
+      const edgesGroup = document.getElementById('edges-group');
+      const tempEdgePath = document.getElementById('temp-edge-path');
+      const layoutGuidesLayer = document.getElementById('layout-guides-layer');
+      const zoomReadout = document.getElementById('zoom-readout');
+      const statsReadout = document.getElementById('stats-readout');
+      const filterConceptSelect = document.getElementById('filter-concept');
+      const filterPrioritySelect = document.getElementById('filter-priority');
+      const filterSearchInput = document.getElementById('filter-search');
+      const connectBanner = document.getElementById('connect-banner');
+      const connectBannerMsg = document.getElementById('connect-banner-msg');
+      const btnConnectMode = document.getElementById('btn-connect-mode');
+      const completedDrawer = document.getElementById('completed-drawer');
+      const completedListEl = document.getElementById('completed-list');
+      const completedCountBadge = document.getElementById('completed-count-badge');
+      const toggleCompletedGhosts = document.getElementById('toggle-completed-ghosts');
+      const overlapPromptBar = document.getElementById('overlap-prompt-bar');
+      const overlapPromptText = document.getElementById('overlap-prompt-text');
+      const overlapSuggestionBadge = document.getElementById('overlap-suggestion-badge');
+
+      // Pre-loaded Starter Project Data featuring user's NexusWeb Upgrades & AI Projects
+      function getSampleData() {
+        return {
+          viewport: { x: 45, y: 55, scale: 0.88 },
+          showCompletedGhosts: false,
+          dismissedPairs: [],
+          nodes: [
+            {
+              id: 'node-completion-section',
+              title: 'Completion / Done Archive Section',
+              notes: 'Check off finished ideas like a to-do list, archive them out of the active web, and allow restoring or ghost-viewing anytime.',
+              concept: 'NexusWeb Upgrades',
+              priority: 'P1',
+              completed: false,
+              viewMode: 'normal',
+              x: 40,
+              y: 50
+            },
+            {
+              id: 'node-photo-importer',
+              title: 'Photo & Scan Note Importer',
+              notes: 'Snap mobile photos or scans of handwritten notes throughout the day and convert them via multimodal vision into structured JSON cards.',
+              concept: 'NexusWeb Upgrades',
+              priority: 'P2',
+              completed: false,
+              viewMode: 'normal',
+              x: 380,
+              y: 40
+            },
+            {
+              id: 'node-notes-drawer',
+              title: 'Slide-Out Deep Notes Drawer',
+              notes: 'Keep canvas cards clean while clicking any node opens a rich side drawer for long brain-dumps, checklists, and links.',
+              concept: 'NexusWeb Upgrades',
+              priority: 'P2',
+              completed: false,
+              viewMode: 'normal',
+              x: 730,
+              y: 50
+            },
+            {
+              id: 'node-ai-overlap-finder',
+              title: 'AI Overlap & Blocker Finder',
+              notes: 'Feed exported board JSON into an AI agent to suggest hidden links between projects and flag high-priority blockers.',
+              concept: 'NexusWeb Upgrades',
+              priority: 'P2',
+              completed: false,
+              viewMode: 'normal',
+              x: 380,
+              y: 300
+            },
+            {
+              id: 'node-multi-boards',
+              title: 'Multi-Board Workspaces / Tabs',
+              notes: 'Switch between dedicated boards (Coding Projects, D&D Campaign, Weekly Priorities) inside the same local file.',
+              concept: 'NexusWeb Upgrades',
+              priority: 'P3',
+              completed: false,
+              viewMode: 'normal',
+              x: 730,
+              y: 300
+            },
+            {
+              id: 'node-advisory-board',
+              title: 'AI Advisory Board',
+              notes: 'Multi-persona feedback system that critiques architecture, priorities, and blind spots across active projects.',
+              concept: 'AI Advisory Board',
+              priority: 'P1',
+              completed: false,
+              viewMode: 'normal',
+              x: 40,
+              y: 310
+            },
+            {
+              id: 'node-discord-bot',
+              title: 'Discord Bot Assistant',
+              notes: 'Slash commands to capture quick voice/text notes on mobile and push them straight into project JSON feeds.',
+              concept: 'Discord Bot',
+              priority: 'P2',
+              completed: false,
+              viewMode: 'normal',
+              x: 380,
+              y: 550
+            }
+          ],
+          edges: [
+            { id: 'edge-1', source: 'node-advisory-board', target: 'node-ai-overlap-finder', label: 'Feeds JSON into' },
+            { id: 'edge-2', source: 'node-discord-bot', target: 'node-photo-importer', label: 'Mobile capture overlap' },
+            { id: 'edge-3', source: 'node-completion-section', target: 'node-notes-drawer', label: 'Task workflow' },
+            { id: 'edge-4', source: 'node-ai-overlap-finder', target: 'node-multi-boards', label: 'Cross-board links' }
+          ]
+        };
+      }
+
+      // =========================================================================
+      // 2. PERSISTENCE & JSON HELPERS
+      // =========================================================================
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('Could not save state to localStorage:', err);
+        }
+      }
+
+      function loadInitialState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+              state = {
+                nodes: parsed.nodes.map(n => ({
+                  ...n,
+                  completed: Boolean(n.completed),
+                  viewMode: n.viewMode || (n.minimized ? 'minimized' : 'normal')
+                })),
+                edges: parsed.edges,
+                viewport: parsed.viewport || { x: 80, y: 80, scale: 1 },
+                showCompletedGhosts: Boolean(parsed.showCompletedGhosts),
+                dismissedPairs: Array.isArray(parsed.dismissedPairs) ? parsed.dismissedPairs : []
+              };
+              toggleCompletedGhosts.checked = state.showCompletedGhosts;
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to parse saved state, loading sample:', err);
+        }
+        state = getSampleData();
+        toggleCompletedGhosts.checked = state.showCompletedGhosts;
+      }
+
+      function uid(prefix = 'id') {
+        return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('opacity-0');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toast.classList.add('opacity-0');
+        }, 2400);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // =========================================================================
+      // 3. PROACTIVE OVERLAP DISCOVERY ENGINE
+      // =========================================================================
+      const STOP_WORDS = new Set([
+        'about', 'after', 'all', 'also', 'and', 'any', 'are', 'back', 'because', 'been',
+        'between', 'both', 'but', 'can', 'card', 'cards', 'could', 'each', 'for', 'from',
+        'get', 'have', 'here', 'how', 'idea', 'ideas', 'into', 'its', 'just', 'like',
+        'make', 'more', 'most', 'new', 'not', 'now', 'off', 'one', 'only', 'other',
+        'out', 'over', 'project', 'projects', 'some', 'such', 'task', 'tasks', 'than',
+        'that', 'the', 'their', 'them', 'then', 'there', 'these', 'they', 'this', 'those',
+        'through', 'use', 'using', 'via', 'want', 'way', 'when', 'where', 'which', 'while',
+        'with', 'without', 'would', 'you', 'your'
+      ]);
+
+      function normalizePairKey(idA, idB) {
+        return [idA, idB].sort().join('::');
+      }
+
+      function tokenizeNode(node) {
+        const titleWords = (node.title || '').toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+        const noteWords = (node.notes || '').toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+        const conceptWords = (node.concept || '').toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+
+        const weights = new Map();
+        const addTokens = (list, weight) => {
+          list.forEach(raw => {
+            const word = raw.length > 4 && raw.endsWith('s') && !raw.endsWith('ss') ? raw.slice(0, -1) : raw;
+            if (!STOP_WORDS.has(word) && word.length >= 3) {
+              weights.set(word, Math.max(weights.get(word) || 0, weight));
+            }
+          });
+        };
+
+        addTokens(titleWords, 3);
+        addTokens(conceptWords, 2);
+        addTokens(noteWords, 1.5);
+        return weights;
+      }
+
+      function scanForPotentialOverlaps({ forceOpenBanner = false, focusNodeId = null } = {}) {
+        const activeNodes = state.nodes.filter(n => !n.completed);
+        const linkedPairs = new Set(state.edges.map(e => normalizePairKey(e.source, e.target)));
+        const dismissedSet = new Set(state.dismissedPairs || []);
+
+        const tokenMap = new Map(activeNodes.map(n => [n.id, tokenizeNode(n)]));
+        const candidates = [];
+
+        for (let i = 0; i < activeNodes.length; i++) {
+          for (let j = i + 1; j < activeNodes.length; j++) {
+            const a = activeNodes[i];
+            const b = activeNodes[j];
+            const pairKey = normalizePairKey(a.id, b.id);
+
+            if (linkedPairs.has(pairKey) || dismissedSet.has(pairKey)) continue;
+
+            const tokensA = tokenMap.get(a.id);
+            const tokensB = tokenMap.get(b.id);
+            const shared = [];
+            let score = 0;
+
+            tokensA.forEach((wA, word) => {
+              if (tokensB.has(word)) {
+                const wB = tokensB.get(word);
+                shared.push({ word, weight: wA + wB });
+                score += (wA + wB);
+              }
+            });
+
+            const sameConcept = (a.concept || 'General').trim().toLowerCase() === (b.concept || 'General').trim().toLowerCase()
+              && (a.concept || 'General').trim().toLowerCase() !== 'general';
+            if (sameConcept) {
+              score += 2.5;
+            }
+
+            if (shared.length >= 2 || score >= 4.5) {
+              shared.sort((x, y) => y.weight - x.weight);
+              const topKeywords = shared.slice(0, 3).map(s => s.word);
+              const suggestedLabel = topKeywords.length > 0
+                ? `Shared: ${topKeywords.slice(0, 2).join(', ')}`
+                : `Same Concept`;
+
+              const touchesFocused = focusNodeId && (a.id === focusNodeId || b.id === focusNodeId);
+              candidates.push({
+                pairKey,
+                source: a,
+                target: b,
+                score: score + (touchesFocused ? 10 : 0),
+                keywords: topKeywords,
+                sameConcept,
+                suggestedLabel
+              });
+            }
+          }
+        }
+
+        candidates.sort((x, y) => y.score - x.score);
+        suggestedOverlaps = candidates;
+
+        if (suggestedOverlaps.length > 0) {
+          overlapSuggestionBadge.textContent = suggestedOverlaps.length;
+          overlapSuggestionBadge.classList.remove('hidden');
+          if (forceOpenBanner || !overlapPromptDismissedUntilNextScan) {
+            renderOverlapPromptBanner();
+          }
+        } else {
+          overlapSuggestionBadge.classList.add('hidden');
+          overlapPromptBar.classList.add('hidden');
+          if (forceOpenBanner) {
+            showToast('No new unlinked overlaps detected right now');
+          }
+        }
+      }
+
+      function scheduleOverlapScan(focusNodeId = null) {
+        clearTimeout(overlapScanTimer);
+        overlapScanTimer = setTimeout(() => {
+          overlapPromptDismissedUntilNextScan = false;
+          scanForPotentialOverlaps({ forceOpenBanner: false, focusNodeId });
+        }, 900);
+      }
+
+      function renderOverlapPromptBanner() {
+        if (suggestedOverlaps.length === 0) {
+          overlapPromptBar.classList.add('hidden');
+          return;
+        }
+        const top = suggestedOverlaps[0];
+        const reasonText = top.keywords.length > 0
+          ? `Shared terms: <span class="text-cyan-300 font-semibold">${escapeHtml(top.keywords.join(', '))}</span>`
+          : `Both under <span class="text-emerald-300 font-semibold">${escapeHtml(top.source.concept)}</span>`;
+
+        const queueCount = suggestedOverlaps.length > 1
+          ? `<span class="ml-2 text-[11px] text-violet-300/80">(+${suggestedOverlaps.length - 1} more)</span>`
+          : '';
+
+        overlapPromptText.innerHTML = `
+          <span class="font-semibold text-violet-300">Possible Overlap Found:</span>
+          Link <strong class="text-white">"${escapeHtml(top.source.title || 'Untitled')}"</strong>
+          &amp; <strong class="text-white">"${escapeHtml(top.target.title || 'Untitled')}"</strong>?
+          <span class="ml-1.5 text-violet-200/90">(${reasonText})</span>${queueCount}
+        `;
+        overlapPromptBar.classList.remove('hidden');
+      }
+
+      // =========================================================================
+      // 4. MODAL PROMPT HELPER (Avoids browser alert/prompt)
+      // =========================================================================
+      function openLinkModal({ title, subtitle, initialValue = '', showDelete = false }) {
+        return new Promise((resolve) => {
+          const overlay = document.getElementById('modal-overlay');
+          const titleEl = document.getElementById('modal-title');
+          const subEl = document.getElementById('modal-subtitle');
+          const inputEl = document.getElementById('modal-input');
+          const btnSave = document.getElementById('modal-btn-save');
+          const btnCancel = document.getElementById('modal-btn-cancel');
+          const btnDelete = document.getElementById('modal-btn-delete');
+
+          titleEl.textContent = title;
+          subEl.textContent = subtitle;
+          inputEl.value = initialValue;
+          btnDelete.classList.toggle('hidden', !showDelete);
+          overlay.classList.remove('hidden');
+          setTimeout(() => {
+            inputEl.focus();
+            inputEl.select();
+          }, 20);
+
+          const cleanup = (result) => {
+            overlay.classList.add('hidden');
+            btnSave.onclick = null;
+            btnCancel.onclick = null;
+            btnDelete.onclick = null;
+            inputEl.onkeydown = null;
+            resolve(result);
+          };
+
+          btnSave.onclick = () => cleanup({ action: 'save', value: inputEl.value.trim() });
+          btnCancel.onclick = () => cleanup({ action: 'cancel' });
+          btnDelete.onclick = () => cleanup({ action: 'delete' });
+          inputEl.onkeydown = (e) => {
+            if (e.key === 'Enter') cleanup({ action: 'save', value: inputEl.value.trim() });
+            if (e.key === 'Escape') cleanup({ action: 'cancel' });
+          };
+        });
+      }
+
+      // =========================================================================
+      // 5. RENDERING ENGINE (NODES, EDGES, COMPLETED ARCHIVE, FILTERS)
+      // =========================================================================
+      function getNodeDimensions(node) {
+        const el = document.getElementById(`card-${node.id}`);
+        if (el && el.offsetWidth > 0 && el.offsetHeight > 0) {
+          return { width: el.offsetWidth, height: el.offsetHeight };
+        }
+        const mode = node.viewMode || 'normal';
+        if (mode === 'minimized') return { width: 250, height: 86 };
+        if (mode === 'expanded') return { width: 390, height: 270 };
+        return { width: 276, height: 175 };
+      }
+
+      function nodeMatchesFilter(node) {
+        if (node.completed && !state.showCompletedGhosts) return false;
+        const conceptMatch = filterConcept === 'ALL' || (node.concept || 'General') === filterConcept;
+        const priorityMatch = filterPriority === 'ALL' || node.priority === filterPriority;
+        const q = filterSearch.trim().toLowerCase();
+        const searchMatch = !q ||
+          (node.title || '').toLowerCase().includes(q) ||
+          (node.notes || '').toLowerCase().includes(q) ||
+          (node.concept || '').toLowerCase().includes(q);
+        return conceptMatch && priorityMatch && searchMatch;
+      }
+
+      function refreshConceptFilterOptions() {
+        const concepts = Array.from(new Set(state.nodes.map(n => (n.concept || 'General').trim()).filter(Boolean))).sort();
+        const current = filterConcept;
+        filterConceptSelect.innerHTML = '<option value="ALL">All Concepts</option>';
+        concepts.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c;
+          filterConceptSelect.appendChild(opt);
+        });
+        filterConceptSelect.value = concepts.includes(current) ? current : 'ALL';
+        filterConcept = filterConceptSelect.value;
+      }
+
+      function updateStatsReadout() {
+        const activeNodes = state.nodes.filter(n => !n.completed);
+        const completedNodes = state.nodes.filter(n => n.completed);
+        const activeIds = new Set(activeNodes.map(n => n.id));
+        const activeEdgesCount = state.edges.filter(e => activeIds.has(e.source) && activeIds.has(e.target)).length;
+
+        statsReadout.textContent = `${activeNodes.length} active • ${activeEdgesCount} links • ${completedNodes.length} done`;
+        completedCountBadge.textContent = completedNodes.length;
+      }
+
+      function setNodeViewMode(node, nextMode) {
+        node.viewMode = nextMode;
+        saveState();
+        renderAll();
+      }
+
+      function renderNodes(animate = false) {
+        nodesLayer.innerHTML = '';
+
+        state.nodes.forEach((node) => {
+          if (node.completed && !state.showCompletedGhosts) return;
+
+          const isGhost = Boolean(node.completed);
+          const viewMode = node.viewMode || 'normal';
+          const isMinimized = viewMode === 'minimized';
+          const isExpanded = viewMode === 'expanded';
+
+          const pMeta = PRIORITY_META[node.priority] || PRIORITY_META.P2;
+          const cStyle = getConceptStyle(node.concept);
+          const visible = nodeMatchesFilter(node);
+          const isSelected = selectedNodeId === node.id;
+          const isConnectSource = connectSourceId === node.id;
+
+          const cardWidthClass = isExpanded ? 'w-[390px]' : (isMinimized ? 'w-[250px]' : 'w-[276px]');
+
+          const card = document.createElement('div');
+          card.id = `card-${node.id}`;
+          card.dataset.nodeId = node.id;
+          card.style.transform = `translate(${node.x}px, ${node.y}px)`;
+          card.style.borderColor = isConnectSource
+            ? '#22d3ee'
+            : (isSelected ? '#818cf8' : (isGhost ? '#065f46' : cStyle.border));
+
+          card.className = [
+            'node-card absolute top-0 left-0 rounded-2xl border-2 shadow-xl backdrop-blur-md p-3 flex flex-col gap-2',
+            cardWidthClass,
+            isGhost ? 'bg-slate-950/75 opacity-55' : 'bg-slate-900/95',
+            animate ? 'animate-layout' : '',
+            visible ? '' : 'opacity-20 pointer-events-none',
+            isSelected ? 'ring-2 ring-indigo-500/40 z-20' : 'z-10',
+            isConnectSource ? 'ring-2 ring-cyan-400/60 z-20' : ''
+          ].join(' ');
+
+          // Top Row: Concept Tag + Priority Selector + View Controls + Complete + Delete
+          const topRow = document.createElement('div');
+          topRow.className = 'flex items-center justify-between gap-1';
+
+          const conceptInput = document.createElement('input');
+          conceptInput.type = 'text';
+          conceptInput.value = node.concept || 'General';
+          conceptInput.title = 'Concept / Project Tag';
+          conceptInput.style.backgroundColor = cStyle.bg;
+          conceptInput.style.color = cStyle.text;
+          conceptInput.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md border border-transparent focus:border-slate-500 focus:outline-none max-w-[100px] truncate';
+          conceptInput.addEventListener('mousedown', e => e.stopPropagation());
+          conceptInput.addEventListener('change', (e) => {
+            node.concept = e.target.value.trim() || 'General';
+            saveState();
+            refreshConceptFilterOptions();
+            renderAll();
+            scheduleOverlapScan(node.id);
+          });
+
+          const rightControls = document.createElement('div');
+          rightControls.className = 'flex items-center gap-1';
+
+          // Priority Selector
+          const prioritySelect = document.createElement('select');
+          prioritySelect.title = 'Set Priority Level';
+          prioritySelect.className = `text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${pMeta.badgeBg} ${pMeta.badgeText} ${pMeta.badgeBorder} focus:outline-none cursor-pointer`;
+          Object.entries(PRIORITY_META).forEach(([key, val]) => {
+            const opt = document.createElement('option');
+            opt.value = key;
+            opt.textContent = val.label;
+            opt.className = 'bg-slate-900 text-slate-100';
+            if (node.priority === key) opt.selected = true;
+            prioritySelect.appendChild(opt);
+          });
+          prioritySelect.addEventListener('mousedown', e => e.stopPropagation());
+          prioritySelect.addEventListener('change', (e) => {
+            node.priority = e.target.value;
+            saveState();
+            renderAll();
+          });
+
+          // Minimize / Restore Button
+          const minimizeBtn = document.createElement('button');
+          minimizeBtn.title = isMinimized ? 'Restore card details' : 'Minimize card (hide notes)';
+          minimizeBtn.className = `w-5 h-5 rounded-md border text-xs font-bold flex items-center justify-center transition cursor-pointer ${
+            isMinimized
+              ? 'bg-indigo-500/25 border-indigo-400/50 text-indigo-200 hover:bg-indigo-500/40'
+              : 'border-transparent hover:bg-slate-800 text-slate-400 hover:text-slate-200'
+          }`;
+          minimizeBtn.innerHTML = isMinimized ? '+' : '−';
+          minimizeBtn.addEventListener('mousedown', e => e.stopPropagation());
+          minimizeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setNodeViewMode(node, isMinimized ? 'normal' : 'minimized');
+          });
+
+          // Expand / Resize Button
+          const expandBtn = document.createElement('button');
+          expandBtn.title = isExpanded ? 'Shrink back to normal size' : 'Expand card for easier editing';
+          expandBtn.className = `w-5 h-5 rounded-md border flex items-center justify-center transition cursor-pointer ${
+            isExpanded
+              ? 'bg-cyan-500/25 border-cyan-400/50 text-cyan-200 hover:bg-cyan-500/40'
+              : 'border-transparent hover:bg-slate-800 text-slate-400 hover:text-slate-200'
+          }`;
+          expandBtn.innerHTML = isExpanded
+            ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>'
+            : '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+          expandBtn.addEventListener('mousedown', e => e.stopPropagation());
+          expandBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setNodeViewMode(node, isExpanded ? 'normal' : 'expanded');
+          });
+
+          // Complete / Restore Checkmark Button
+          const completeBtn = document.createElement('button');
+          completeBtn.title = isGhost ? 'Restore back to active web' : 'Mark task complete & archive';
+          completeBtn.className = isGhost
+            ? 'w-5 h-5 rounded-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/30 flex items-center justify-center transition cursor-pointer'
+            : 'w-5 h-5 rounded-md hover:bg-emerald-500/20 border border-transparent hover:border-emerald-500/40 text-slate-400 hover:text-emerald-300 flex items-center justify-center transition cursor-pointer';
+          completeBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
+          completeBtn.addEventListener('mousedown', e => e.stopPropagation());
+          completeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleNodeCompleted(node.id);
+          });
+
+          // Delete Button
+          const delBtn = document.createElement('button');
+          delBtn.title = 'Delete idea';
+          delBtn.className = 'w-5 h-5 rounded-md hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 flex items-center justify-center text-xs transition cursor-pointer';
+          delBtn.innerHTML = '✕';
+          delBtn.addEventListener('mousedown', e => e.stopPropagation());
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteNode(node.id);
+          });
+
+          rightControls.appendChild(prioritySelect);
+          rightControls.appendChild(minimizeBtn);
+          rightControls.appendChild(expandBtn);
+          rightControls.appendChild(completeBtn);
+          rightControls.appendChild(delBtn);
+
+          topRow.appendChild(conceptInput);
+          topRow.appendChild(rightControls);
+
+          // Title Input
+          const titleInput = document.createElement('input');
+          titleInput.type = 'text';
+          titleInput.value = node.title || '';
+          titleInput.placeholder = 'Idea or task title...';
+          titleInput.className = `w-full bg-transparent font-bold ${isExpanded ? 'text-base' : 'text-sm'} ${isGhost ? 'line-through text-slate-400' : 'text-white'} placeholder-slate-500 focus:outline-none focus:bg-slate-800/60 rounded-lg px-1.5 py-0.5`;
+          titleInput.addEventListener('mousedown', e => e.stopPropagation());
+          titleInput.addEventListener('input', (e) => {
+            node.title = e.target.value;
+            saveState();
+            if (node.completed) renderCompletedDrawer();
+            scheduleOverlapScan(node.id);
+          });
+
+          card.appendChild(topRow);
+          card.appendChild(titleInput);
+
+          // Notes / Description Textarea (Hidden when minimized, larger when expanded)
+          if (!isMinimized) {
+            const notesInput = document.createElement('textarea');
+            notesInput.rows = isExpanded ? 7 : 2;
+            notesInput.value = node.notes || '';
+            notesInput.placeholder = 'Add details, overlap notes, or subtasks...';
+            notesInput.className = `w-full bg-slate-950/60 border border-slate-800/80 rounded-xl p-2.5 ${isExpanded ? 'text-[13px]' : 'text-xs'} text-slate-300 placeholder-slate-600 focus:outline-none focus:border-indigo-500/60 resize-y leading-relaxed`;
+            notesInput.addEventListener('mousedown', e => e.stopPropagation());
+            notesInput.addEventListener('input', (e) => {
+              node.notes = e.target.value;
+              saveState();
+              scheduleOverlapScan(node.id);
+            });
+            card.appendChild(notesInput);
+          }
+
+          // Footer Row: Overlap Counter + Quick Connect Button
+          const footerRow = document.createElement('div');
+          footerRow.className = 'flex items-center justify-between text-[11px] text-slate-400 pt-0.5';
+
+          const connectedEdges = state.edges.filter(e => e.source === node.id || e.target === node.id);
+          const linkCountSpan = document.createElement('span');
+          linkCountSpan.className = connectedEdges.length > 0 ? 'text-cyan-400 font-medium' : 'text-slate-500';
+          linkCountSpan.textContent = isGhost
+            ? 'Completed (Ghost)'
+            : (connectedEdges.length === 1 ? '1 connection' : `${connectedEdges.length} connections`);
+
+          const quickLinkBtn = document.createElement('button');
+          quickLinkBtn.className = 'text-slate-400 hover:text-cyan-300 flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-800 transition cursor-pointer';
+          quickLinkBtn.innerHTML = '<span>Link</span> <span>→</span>';
+          quickLinkBtn.title = 'Click to connect this idea to another card';
+          quickLinkBtn.addEventListener('mousedown', e => e.stopPropagation());
+          quickLinkBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setConnectMode(true, node.id);
+          });
+
+          footerRow.appendChild(linkCountSpan);
+          if (!isGhost) footerRow.appendChild(quickLinkBtn);
+          card.appendChild(footerRow);
+
+          // Right-Edge Drag Port for Visual Drag-to-Connect
+          if (!isGhost) {
+            const port = document.createElement('div');
+            port.title = 'Drag to another card to link overlapping ideas';
+            port.className = 'w-3.5 h-3.5 rounded-full bg-cyan-400 border-2 border-slate-950 shadow-md hover:scale-125 transition-transform cursor-crosshair absolute -right-2 top-1/2 -translate-y-1/2';
+            port.addEventListener('mousedown', (e) => {
+              e.stopPropagation();
+              draggingWireFromId = node.id;
+              const dims = getNodeDimensions(node);
+              const startX = node.x + dims.width;
+              const startY = node.y + dims.height / 2;
+              tempEdgePath.setAttribute('d', `M ${startX} ${startY} L ${startX} ${startY}`);
+              tempEdgePath.classList.remove('hidden');
+            });
+            card.appendChild(port);
+          }
+
+          // Card Selection, Connect-Mode Target, and Drag Handling
+          card.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            if (connectMode && !isGhost) {
+              handleConnectClick(node.id);
+              return;
+            }
+            selectedNodeId = node.id;
+            draggingNode = node;
+            const worldPt = screenToWorld(e.clientX, e.clientY);
+            dragOffset.x = worldPt.x - node.x;
+            dragOffset.y = worldPt.y - node.y;
+            renderNodes(false);
+          });
+
+          card.addEventListener('mouseup', (e) => {
+            if (draggingWireFromId && draggingWireFromId !== node.id && !isGhost) {
+              e.stopPropagation();
+              const src = draggingWireFromId;
+              draggingWireFromId = null;
+              tempEdgePath.classList.add('hidden');
+              promptAndCreateEdge(src, node.id);
+            }
+          });
+
+          nodesLayer.appendChild(card);
+        });
+      }
+
+      function renderEdges() {
+        edgesGroup.innerHTML = '';
+        const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
+
+        state.edges.forEach((edge) => {
+          const srcNode = nodeMap.get(edge.source);
+          const tgtNode = nodeMap.get(edge.target);
+          if (!srcNode || !tgtNode) return;
+
+          if ((srcNode.completed || tgtNode.completed) && !state.showCompletedGhosts) return;
+
+          const srcDims = getNodeDimensions(srcNode);
+          const tgtDims = getNodeDimensions(tgtNode);
+
+          const x1 = srcNode.x + srcDims.width;
+          const y1 = srcNode.y + srcDims.height / 2;
+          const x2 = tgtNode.x;
+          const y2 = tgtNode.y + tgtDims.height / 2;
+
+          const dx = Math.max(Math.abs(x2 - x1) * 0.5, 65);
+          const pathData = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+
+          const isCrossConcept = (srcNode.concept || 'General') !== (tgtNode.concept || 'General');
+          const dimmed = !nodeMatchesFilter(srcNode) || !nodeMatchesFilter(tgtNode) || srcNode.completed || tgtNode.completed;
+
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          g.setAttribute('class', 'edge-group');
+          if (dimmed) g.setAttribute('opacity', '0.22');
+
+          const hitPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          hitPath.setAttribute('d', pathData);
+          hitPath.setAttribute('fill', 'none');
+          hitPath.setAttribute('stroke', 'transparent');
+          hitPath.setAttribute('stroke-width', '16');
+          hitPath.setAttribute('class', 'edge-hit-area');
+
+          const visPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          visPath.setAttribute('d', pathData);
+          visPath.setAttribute('fill', 'none');
+          visPath.setAttribute('stroke', isCrossConcept ? '#22d3ee' : '#64748b');
+          visPath.setAttribute('stroke-width', isCrossConcept ? '2.2' : '2');
+          if (isCrossConcept) visPath.setAttribute('stroke-dasharray', '6,4');
+          visPath.setAttribute('marker-end', isCrossConcept ? 'url(#arrowhead-overlap)' : 'url(#arrowhead)');
+          visPath.setAttribute('class', 'edge-visible pointer-events-none transition-colors');
+
+          g.appendChild(hitPath);
+          g.appendChild(visPath);
+
+          const midX = (x1 + x2) / 2;
+          const midY = (y1 + y2) / 2;
+          const labelText = edge.label || 'Overlaps';
+          const pillWidth = Math.max(labelText.length * 6.5 + 18, 56);
+
+          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          rect.setAttribute('x', midX - pillWidth / 2);
+          rect.setAttribute('y', midY - 11);
+          rect.setAttribute('width', pillWidth);
+          rect.setAttribute('height', 22);
+          rect.setAttribute('rx', 11);
+          rect.setAttribute('fill', '#0f172a');
+          rect.setAttribute('stroke', isCrossConcept ? '#0891b2' : '#334155');
+          rect.setAttribute('stroke-width', '1.2');
+          rect.setAttribute('class', 'edge-label-pill edge-hit-area');
+
+          const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          text.setAttribute('x', midX);
+          text.setAttribute('y', midY + 3.5);
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('fill', isCrossConcept ? '#67e8f9' : '#cbd5e1');
+          text.setAttribute('font-size', '10.5');
+          text.setAttribute('font-weight', '600');
+          text.setAttribute('class', 'pointer-events-none');
+          text.textContent = labelText;
+
+          g.appendChild(rect);
+          g.appendChild(text);
+
+          g.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const res = await openLinkModal({
+              title: 'Edit Connection',
+              subtitle: `"${srcNode.title || 'Idea'}" → "${tgtNode.title || 'Idea'}"`,
+              initialValue: edge.label || '',
+              showDelete: true
+            });
+            if (res.action === 'save') {
+              edge.label = res.value || 'Overlaps';
+              saveState();
+              renderAll();
+            } else if (res.action === 'delete') {
+              state.edges = state.edges.filter(item => item.id !== edge.id);
+              saveState();
+              renderAll();
+              scanForPotentialOverlaps();
+              showToast('Connection removed');
+            }
+          });
+
+          edgesGroup.appendChild(g);
+        });
+      }
+
+      function renderCompletedDrawer() {
+        const completedNodes = state.nodes.filter(n => n.completed);
+        completedListEl.innerHTML = '';
+
+        if (completedNodes.length === 0) {
+          completedListEl.innerHTML = `
+            <div class="text-center py-10 px-4 text-slate-500 text-xs">
+              <p class="font-medium text-slate-400 mb-1">No completed tasks yet</p>
+              <p>Click the <span class="text-emerald-400 font-bold">✓</span> checkmark on any idea card when it's processed or done.</p>
+            </div>
+          `;
+          return;
+        }
+
+        completedNodes.forEach((node) => {
+          const cStyle = getConceptStyle(node.concept);
+          const item = document.createElement('div');
+          item.className = 'rounded-xl bg-slate-950/80 border border-slate-800 p-3 flex flex-col gap-1.5';
+
+          item.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md" style="background:${cStyle.bg};color:${cStyle.text};">${escapeHtml(node.concept || 'General')}</span>
+              <div class="flex items-center gap-1.5">
+                <button data-restore-id="${node.id}" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-emerald-900/70 border border-slate-700 hover:border-emerald-600/60 text-[11px] text-emerald-300 font-medium transition cursor-pointer">Restore</button>
+                <button data-delete-id="${node.id}" class="w-5 h-5 rounded-md hover:bg-rose-950 text-slate-500 hover:text-rose-400 text-xs flex items-center justify-center transition cursor-pointer">✕</button>
+              </div>
+            </div>
+            <div class="text-xs font-bold text-slate-300 line-through">${escapeHtml(node.title || 'Untitled Idea')}</div>
+            ${node.notes ? `<div class="text-[11px] text-slate-500 line-clamp-2">${escapeHtml(node.notes)}</div>` : ''}
+          `;
+
+          item.querySelector(`[data-restore-id="${node.id}"]`).addEventListener('click', () => {
+            toggleNodeCompleted(node.id);
+          });
+          item.querySelector(`[data-delete-id="${node.id}"]`).addEventListener('click', () => {
+            deleteNode(node.id);
+          });
+
+          completedListEl.appendChild(item);
+        });
+      }
+
+      function toggleNodeCompleted(nodeId) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+        node.completed = !node.completed;
+        if (selectedNodeId === nodeId && node.completed) selectedNodeId = null;
+        if (connectSourceId === nodeId && node.completed) setConnectMode(false, null);
+        saveState();
+        renderAll();
+        showToast(node.completed ? `Completed: "${node.title || 'Idea'}"` : `Restored: "${node.title || 'Idea'}"`);
+        scanForPotentialOverlaps();
+      }
+
+      function renderAll(animate = false) {
+        refreshConceptFilterOptions();
+        applyViewportTransform();
+        renderNodes(animate);
+        renderEdges();
+        renderCompletedDrawer();
+        updateStatsReadout();
+      }
+
+      // =========================================================================
+      // 6. NODE & EDGE OPERATIONS
+      // =========================================================================
+      function createNode(x, y, overrides = {}) {
+        const newNode = {
+          id: uid('node'),
+          title: overrides.title || 'New Idea',
+          notes: overrides.notes || '',
+          concept: overrides.concept || 'General',
+          priority: overrides.priority || 'P2',
+          completed: false,
+          viewMode: 'normal',
+          x: Math.round(x),
+          y: Math.round(y)
+        };
+        state.nodes.push(newNode);
+        selectedNodeId = newNode.id;
+        layoutGuidesLayer.innerHTML = '';
+        saveState();
+        renderAll();
+        scheduleOverlapScan(newNode.id);
+
+        setTimeout(() => {
+          const cardEl = document.getElementById(`card-${newNode.id}`);
+          if (cardEl) {
+            const titleInput = cardEl.querySelector('input[type="text"]:nth-of-type(2)');
+            if (titleInput) {
+              titleInput.focus();
+              titleInput.select();
+            }
+          }
+        }, 30);
+
+        return newNode;
+      }
+
+      function deleteNode(nodeId) {
+        state.nodes = state.nodes.filter(n => n.id !== nodeId);
+        state.edges = state.edges.filter(e => e.source !== nodeId && e.target !== nodeId);
+        if (selectedNodeId === nodeId) selectedNodeId = null;
+        if (connectSourceId === nodeId) setConnectMode(false, null);
+        saveState();
+        renderAll();
+        scanForPotentialOverlaps();
+        showToast('Idea removed');
+      }
+
+      function applyViewportTransform() {
+        const { x, y, scale } = state.viewport;
+        worldLayer.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+        zoomReadout.textContent = `${Math.round(scale * 100)}%`;
+      }
+
+      function screenToWorld(clientX, clientY) {
+        const rect = canvasContainer.getBoundingClientRect();
+        return {
+          x: (clientX - rect.left - state.viewport.x) / state.viewport.scale,
+          y: (clientY - rect.top - state.viewport.y) / state.viewport.scale
+        };
+      }
+
+      function setConnectMode(active, sourceId = null) {
+        connectMode = active;
+        connectSourceId = sourceId;
+        canvasContainer.classList.toggle('connect-mode', active);
+        connectBanner.classList.toggle('hidden', !active);
+
+        if (active) {
+          btnConnectMode.classList.add('bg-cyan-950', 'border-cyan-500', 'text-cyan-200');
+          if (sourceId) {
+            const src = state.nodes.find(n => n.id === sourceId);
+            connectBannerMsg.innerHTML = `<strong>Link Mode:</strong> Selected <em>"${escapeHtml(src?.title || 'Idea')}"</em> — now click the overlapping target idea card.`;
+          } else {
+            connectBannerMsg.innerHTML = `<strong>Link Mode Active:</strong> Click a source idea card, then click a target idea card to connect overlaps.`;
+          }
+        } else {
+          btnConnectMode.classList.remove('bg-cyan-950', 'border-cyan-500', 'text-cyan-200');
+        }
+        renderNodes(false);
+      }
+
+      function handleConnectClick(nodeId) {
+        if (!connectSourceId) {
+          setConnectMode(true, nodeId);
+          return;
+        }
+        if (connectSourceId === nodeId) {
+          setConnectMode(false, null);
+          return;
+        }
+        const srcId = connectSourceId;
+        setConnectMode(false, null);
+        promptAndCreateEdge(srcId, nodeId);
+      }
+
+      async function promptAndCreateEdge(sourceId, targetId) {
+        const srcNode = state.nodes.find(n => n.id === sourceId);
+        const tgtNode = state.nodes.find(n => n.id === targetId);
+        if (!srcNode || !tgtNode) return;
+
+        const duplicate = state.edges.find(e =>
+          (e.source === sourceId && e.target === targetId) ||
+          (e.source === targetId && e.target === sourceId)
+        );
+        if (duplicate) {
+          showToast('These ideas are already linked!');
+          return;
+        }
+
+        const res = await openLinkModal({
+          title: 'Connect Overlapping Ideas',
+          subtitle: `"${srcNode.title || 'Idea'}" → "${tgtNode.title || 'Idea'}"`,
+          initialValue: (srcNode.concept !== tgtNode.concept) ? 'Cross-project overlap' : 'Related step'
+        });
+
+        if (res.action === 'save') {
+          state.edges.push({
+            id: uid('edge'),
+            source: sourceId,
+            target: targetId,
+            label: res.value || 'Overlaps'
+          });
+          saveState();
+          renderAll();
+          scanForPotentialOverlaps();
+          showToast('Connection created!');
+        }
+      }
+
+      // =========================================================================
+      // 7. AUTO-SORT & CONCEPT CLUSTERING LAYOUTS
+      // =========================================================================
+      function renderColumnGuides(columns) {
+        layoutGuidesLayer.innerHTML = '';
+        columns.forEach((col) => {
+          const guide = document.createElement('div');
+          guide.style.left = `${col.x - 14}px`;
+          guide.style.top = `${col.y - 44}px`;
+          guide.style.width = `${col.width + 28}px`;
+          guide.style.height = `${Math.max(col.height + 64, 340)}px`;
+          guide.className = 'absolute rounded-3xl border border-slate-800/80 bg-slate-900/30 p-3';
+
+          const header = document.createElement('div');
+          header.className = 'text-xs font-bold uppercase tracking-wider flex items-center gap-2';
+          header.style.color = col.color || '#cbd5e1';
+          header.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${col.color || '#cbd5e1'}"></span><span>${escapeHtml(col.title)}</span> <span class="text-slate-500 font-normal">(${col.count})</span>`;
+          guide.appendChild(header);
+
+          layoutGuidesLayer.appendChild(guide);
+        });
+      }
+
+      function sortByPriorityColumns() {
+        const activeNodes = state.nodes.filter(n => !n.completed);
+        if (activeNodes.length === 0) return;
+
+        const order = ['P1', 'P2', 'P3', 'Backlog'];
+        const colWidth = 310;
+        const gapX = 56;
+        const gapY = 24;
+        const startX = 40;
+        const startY = 70;
+        const guides = [];
+
+        order.forEach((pKey, idx) => {
+          const group = activeNodes.filter(n => n.priority === pKey);
+          const colX = startX + idx * (colWidth + gapX);
+          let curY = startY;
+
+          group.forEach((node) => {
+            node.x = colX;
+            node.y = curY;
+            const dims = getNodeDimensions(node);
+            curY += dims.height + gapY;
+          });
+
+          guides.push({
+            title: PRIORITY_META[pKey].label,
+            color: PRIORITY_META[pKey].dot,
+            count: group.length,
+            x: colX,
+            y: startY,
+            width: colWidth,
+            height: curY - startY
+          });
+        });
+
+        renderColumnGuides(guides);
+        saveState();
+        renderAll(true);
+        setTimeout(() => renderEdges(), 360);
+        fitView();
+        showToast('Sorted active ideas into priority columns');
+      }
+
+      function groupByConceptColumns() {
+        const activeNodes = state.nodes.filter(n => !n.completed);
+        if (activeNodes.length === 0) return;
+
+        const concepts = Array.from(new Set(activeNodes.map(n => (n.concept || 'General').trim()))).sort();
+        const colWidth = 310;
+        const gapX = 64;
+        const gapY = 24;
+        const startX = 40;
+        const startY = 70;
+        const guides = [];
+
+        concepts.forEach((concept, idx) => {
+          const group = activeNodes
+            .filter(n => (n.concept || 'General').trim() === concept)
+            .sort((a, b) => (PRIORITY_META[a.priority]?.rank || 9) - (PRIORITY_META[b.priority]?.rank || 9));
+
+          const colX = startX + idx * (colWidth + gapX);
+          let curY = startY;
+
+          group.forEach((node) => {
+            node.x = colX;
+            node.y = curY;
+            const dims = getNodeDimensions(node);
+            curY += dims.height + gapY;
+          });
+
+          const style = getConceptStyle(concept);
+          guides.push({
+            title: concept,
+            color: style.border,
+            count: group.length,
+            x: colX,
+            y: startY,
+            width: colWidth,
+            height: curY - startY
+          });
+        });
+
+        renderColumnGuides(guides);
+        saveState();
+        renderAll(true);
+        setTimeout(() => renderEdges(), 360);
+        fitView();
+        showToast('Grouped by concept & ranked by priority');
+      }
+
+      function fitView() {
+        const visibleNodes = state.nodes.filter(n => !n.completed || state.showCompletedGhosts);
+        if (visibleNodes.length === 0) {
+          state.viewport = { x: 80, y: 80, scale: 1 };
+          applyViewportTransform();
+          return;
+        }
+
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        visibleNodes.forEach(n => {
+          const dims = getNodeDimensions(n);
+          minX = Math.min(minX, n.x);
+          minY = Math.min(minY, n.y);
+          maxX = Math.max(maxX, n.x + dims.width);
+          maxY = Math.max(maxY, n.y + dims.height);
+        });
+
+        const rect = canvasContainer.getBoundingClientRect();
+        const pad = 70;
+        const contentW = Math.max(maxX - minX, 300);
+        const contentH = Math.max(maxY - minY, 220);
+
+        const scaleX = (rect.width - pad * 2) / contentW;
+        const scaleY = (rect.height - pad * 2) / contentH;
+        const scale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.35), 1.15);
+
+        state.viewport.scale = scale;
+        state.viewport.x = (rect.width - contentW * scale) / 2 - minX * scale;
+        state.viewport.y = (rect.height - contentH * scale) / 2 - minY * scale;
+
+        applyViewportTransform();
+        saveState();
+      }
+
+      // =========================================================================
+      // 8. CANVAS PAN, ZOOM, & KEYBOARD INTERACTIONS
+      // =========================================================================
+      canvasContainer.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        selectedNodeId = null;
+        isPanning = true;
+        panStart.x = e.clientX - state.viewport.x;
+        panStart.y = e.clientY - state.viewport.y;
+        canvasContainer.classList.add('panning');
+        renderNodes(false);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (draggingNode) {
+          const worldPt = screenToWorld(e.clientX, e.clientY);
+          draggingNode.x = Math.round(worldPt.x - dragOffset.x);
+          draggingNode.y = Math.round(worldPt.y - dragOffset.y);
+          const cardEl = document.getElementById(`card-${draggingNode.id}`);
+          if (cardEl) {
+            cardEl.style.transform = `translate(${draggingNode.x}px, ${draggingNode.y}px)`;
+          }
+          renderEdges();
+        } else if (draggingWireFromId) {
+          const srcNode = state.nodes.find(n => n.id === draggingWireFromId);
+          if (srcNode) {
+            const dims = getNodeDimensions(srcNode);
+            const x1 = srcNode.x + dims.width;
+            const y1 = srcNode.y + dims.height / 2;
+            const worldPt = screenToWorld(e.clientX, e.clientY);
+            const dx = Math.max(Math.abs(worldPt.x - x1) * 0.5, 50);
+            tempEdgePath.setAttribute('d', `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${worldPt.x - dx} ${worldPt.y}, ${worldPt.x} ${worldPt.y}`);
+          }
+        } else if (isPanning) {
+          state.viewport.x = e.clientX - panStart.x;
+          state.viewport.y = e.clientY - panStart.y;
+          applyViewportTransform();
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (draggingNode) {
+          draggingNode = null;
+          saveState();
+        }
+        if (draggingWireFromId) {
+          draggingWireFromId = null;
+          tempEdgePath.classList.add('hidden');
+        }
+        if (isPanning) {
+          isPanning = false;
+          canvasContainer.classList.remove('panning');
+          saveState();
+        }
+      });
+
+      canvasContainer.addEventListener('dblclick', (e) => {
+        if (e.target.closest('.node-card')) return;
+        const pt = screenToWorld(e.clientX, e.clientY);
+        createNode(pt.x - 135, pt.y - 60);
+      });
+
+      canvasContainer.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
+        const rect = canvasContainer.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+
+        const newScale = Math.min(Math.max(state.viewport.scale * zoomFactor, 0.25), 2.2);
+        const ratio = newScale / state.viewport.scale;
+
+        state.viewport.x = mouseX - (mouseX - state.viewport.x) * ratio;
+        state.viewport.y = mouseY - (mouseY - state.viewport.y) * ratio;
+        state.viewport.scale = newScale;
+
+        applyViewportTransform();
+        saveState();
+      }, { passive: false });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (connectMode) setConnectMode(false, null);
+          if (!completedDrawer.classList.contains('hidden')) {
+            completedDrawer.classList.add('hidden');
+          }
+        }
+      });
+
+      // =========================================================================
+      // 9. TOOLBAR CONTROLS, EXPORT & IMPORT
+      // =========================================================================
+      document.getElementById('btn-add-node').addEventListener('click', () => {
+        const rect = canvasContainer.getBoundingClientRect();
+        const center = screenToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        const jitterX = (Math.random() - 0.5) * 90;
+        const jitterY = (Math.random() - 0.5) * 90;
+        createNode(center.x - 135 + jitterX, center.y - 70 + jitterY);
+      });
+
+      btnConnectMode.addEventListener('click', () => {
+        setConnectMode(!connectMode, null);
+      });
+      document.getElementById('btn-cancel-connect').addEventListener('click', () => {
+        setConnectMode(false, null);
+      });
+
+      // Overlap Discovery Toolbar & Prompt Banner Listeners
+      document.getElementById('btn-discover-overlaps').addEventListener('click', () => {
+        overlapPromptDismissedUntilNextScan = false;
+        scanForPotentialOverlaps({ forceOpenBanner: true });
+      });
+
+      document.getElementById('btn-accept-overlap').addEventListener('click', () => {
+        if (suggestedOverlaps.length === 0) return;
+        const top = suggestedOverlaps[0];
+        state.edges.push({
+          id: uid('edge'),
+          source: top.source.id,
+          target: top.target.id,
+          label: top.suggestedLabel
+        });
+        saveState();
+        renderAll();
+        scanForPotentialOverlaps();
+        showToast(`Connected "${top.source.title}" & "${top.target.title}"`);
+      });
+
+      document.getElementById('btn-edit-overlap').addEventListener('click', async () => {
+        if (suggestedOverlaps.length === 0) return;
+        const top = suggestedOverlaps[0];
+        await promptAndCreateEdge(top.source.id, top.target.id);
+      });
+
+      document.getElementById('btn-dismiss-overlap').addEventListener('click', () => {
+        if (suggestedOverlaps.length === 0) return;
+        const top = suggestedOverlaps[0];
+        if (!Array.isArray(state.dismissedPairs)) state.dismissedPairs = [];
+        state.dismissedPairs.push(top.pairKey);
+        saveState();
+        scanForPotentialOverlaps();
+        showToast('Suggestion ignored');
+      });
+
+      document.getElementById('btn-close-overlap-bar').addEventListener('click', () => {
+        overlapPromptDismissedUntilNextScan = true;
+        overlapPromptBar.classList.add('hidden');
+      });
+
+      // Global Minimize / Normal All
+      document.getElementById('btn-minimize-all').addEventListener('click', () => {
+        state.nodes.forEach(n => {
+          if (!n.completed) n.viewMode = 'minimized';
+        });
+        saveState();
+        renderAll();
+        showToast('Minimized all active cards');
+      });
+
+      document.getElementById('btn-restore-all').addEventListener('click', () => {
+        state.nodes.forEach(n => {
+          if (!n.completed) n.viewMode = 'normal';
+        });
+        saveState();
+        renderAll();
+        showToast('Restored all cards to normal size');
+      });
+
+      // Filters
+      filterSearchInput.addEventListener('input', (e) => {
+        filterSearch = e.target.value;
+        renderNodes(false);
+        renderEdges();
+      });
+
+      filterConceptSelect.addEventListener('change', (e) => {
+        filterConcept = e.target.value;
+        renderNodes(false);
+        renderEdges();
+      });
+
+      filterPrioritySelect.addEventListener('change', (e) => {
+        filterPriority = e.target.value;
+        renderNodes(false);
+        renderEdges();
+      });
+
+      // Auto-Sort & Group
+      document.getElementById('btn-sort-priority').addEventListener('click', sortByPriorityColumns);
+      document.getElementById('btn-group-concept').addEventListener('click', groupByConceptColumns);
+
+      // Completed Drawer Controls
+      document.getElementById('btn-toggle-completed').addEventListener('click', () => {
+        completedDrawer.classList.toggle('hidden');
+        renderCompletedDrawer();
+      });
+
+      document.getElementById('btn-close-completed').addEventListener('click', () => {
+        completedDrawer.classList.add('hidden');
+      });
+
+      toggleCompletedGhosts.addEventListener('change', (e) => {
+        state.showCompletedGhosts = e.target.checked;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btn-clear-completed').addEventListener('click', () => {
+        const completedIds = new Set(state.nodes.filter(n => n.completed).map(n => n.id));
+        if (completedIds.size === 0) return;
+        state.nodes = state.nodes.filter(n => !n.completed);
+        state.edges = state.edges.filter(e => !completedIds.has(e.source) && !completedIds.has(e.target));
+        saveState();
+        renderAll();
+        showToast('Cleared completed archive');
+      });
+
+      // Zoom Controls
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        state.viewport.scale = Math.min(state.viewport.scale * 1.15, 2.2);
+        applyViewportTransform();
+        saveState();
+      });
+
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        state.viewport.scale = Math.max(state.viewport.scale * 0.85, 0.25);
+        applyViewportTransform();
+        saveState();
+      });
+
+      document.getElementById('btn-fit-view').addEventListener('click', fitView);
+
+      // Export Board as Downloadable JSON File
+      function exportJsonFile() {
+        const payload = {
+          app: 'NexusWeb',
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          showCompletedGhosts: state.showCompletedGhosts,
+          dismissedPairs: state.dismissedPairs || [],
+          viewport: state.viewport,
+          nodes: state.nodes,
+          edges: state.edges
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `nexusweb-map-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Exported JSON map!');
+      }
+
+      document.getElementById('btn-export-json').addEventListener('click', exportJsonFile);
+
+      // Import Board from JSON File
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.nodes) || !Array.isArray(parsed.edges)) {
+              throw new Error('Invalid NexusWeb JSON format');
+            }
+            state.nodes = parsed.nodes.map(n => ({
+              ...n,
+              completed: Boolean(n.completed),
+              viewMode: n.viewMode || 'normal'
+            }));
+            state.edges = parsed.edges;
+            state.viewport = parsed.viewport || { x: 60, y: 60, scale: 1 };
+            state.showCompletedGhosts = Boolean(parsed.showCompletedGhosts);
+            state.dismissedPairs = Array.isArray(parsed.dismissedPairs) ? parsed.dismissedPairs : [];
+            toggleCompletedGhosts.checked = state.showCompletedGhosts;
+            layoutGuidesLayer.innerHTML = '';
+            saveState();
+            renderAll();
+            fitView();
+            scanForPotentialOverlaps();
+            showToast(`Loaded ${state.nodes.length} ideas from JSON!`);
+          } catch (err) {
+            showToast('Error: Invalid JSON file');
+            console.error(err);
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Reset to Sample Data
+      document.getElementById('btn-reset-sample').addEventListener('click', () => {
+        state = getSampleData();
+        toggleCompletedGhosts.checked = false;
+        layoutGuidesLayer.innerHTML = '';
+        saveState();
+        renderAll();
+        fitView();
+        scanForPotentialOverlaps();
+        showToast('Reset to starter project web');
+      });
+
+      // Initialize App
+      loadInitialState();
+      renderAll();
+      scanForPotentialOverlaps();
+    })();
+  </script>
+</body>
+</html>
