@@ -78,6 +78,14 @@
       white-space: nowrap;
     }
 
+    .brand-logo {
+      display: block;
+      width: 112px;
+      height: 30px;
+      object-fit: cover;
+      object-position: center;
+    }
+
     .version-badge {
       font-size: 0.68rem;
       font-weight: 600;
@@ -956,6 +964,10 @@
       .brand span:not(.version-badge) {
         display: none;
       }
+      .brand-logo {
+        width: 92px;
+        height: 26px;
+      }
       button {
         padding: 6px 7px;
         font-size: 0.76rem;
@@ -979,7 +991,7 @@
       ☰ Menu <span id="completed-count-badge" class="menu-badge">0</span>
     </button>
     <div class="brand">
-      <span>NexusWeb</span>
+      <img class="brand-logo" src="Assets/NW_Title2_T.png" alt="NexusWeb" />
       <span class="version-badge">v1.03.3</span>
     </div>
     <button id="btn-add-node" class="primary">+ New Card</button>

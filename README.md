@@ -1,6 +1,6 @@
 # NexusWeb
 
-NexusWeb is a mobile-friendly visual workspace for turning freeform ideas into clear plans. It brings brainstorming and lightweight task management together on an open canvas, so you can arrange thoughts spatially, show how they relate, and keep track of what needs to happen next.
+NexusWeb is a mobile-friendly visual workspace for turning freeform ideas into clear plans. It brings brainstorming and lightweight task management together on an open canvas, so you can arrange thoughts spatially, show how they relate, and keep track of what needs to happen next. A compact toolbar keeps the core controls and NexusWeb mark visible while you work.
 
 ## What You Can Do
 

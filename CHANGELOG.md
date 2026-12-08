@@ -10,6 +10,9 @@ All notable changes to **NexusWeb** are documented in this file.
 - **Movable Connection Labels:** Drag a connection pill to move its description; the Bezier curve reshapes to follow the new label position between its cards.
 - **Walkthrough Overview Layout:** Repositioned the five introduction cards into a spaced branching-and-converging diagram and calculate the initial camera to fit the full board on typical desktop screens. Known default walkthrough layouts migrate without resetting customized boards.
 
+### Changed
+- **Toolbar Branding:** Replaced the text wordmark with the transparent `NW_Title2_T.png` logo, sized for desktop and mobile toolbar layouts.
+
 ---
 
 ## [v1.03.3] - 2026-12-07
