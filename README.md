@@ -5,7 +5,7 @@ NexusWeb is a mobile-friendly visual workspace for turning freeform ideas into c
 ## What You Can Do
 
 - **Capture and organize ideas:** Create cards for notes or tasks, arrange them on an infinite canvas, and use colors to group related items. Card widths adapt to titles to keep them legible.
-- **Show relationships:** Connect cards to map sequences, branches, and converging ideas. Label connections to make the flow easier to understand. Tap an anchor port to select and reposition it, or use the adjacent red **Delete anchor** button to remove it. Deletion always asks for confirmation, and deleting a connected anchor also removes its links. Holding for about 300ms or using Shift+drag are alternatives. Drag an unselected port to connect cards.
+- **Show relationships:** Connect cards to map sequences, branches, and converging ideas. Use **⊕** to add an anchor in the most open spot along a card edge. Drag an unselected anchor to another card for smart snapping, or tap an anchor for **Move**, **Link**, and **Delete** actions. Move slides the anchor around its card; Link lets you choose a target card; Delete confirms before removing the anchor and any attached links. Drag a connection label pill to move it and reshape the curve between its cards.
 - **Plan and track work:** Mark cards complete, review or restore completed items, and pin important cards in place.
 - **Shape your workspace:** Move and resize cards, zoom and pan around the board, and declutter overlapping cards when needed.
 - **Get started with guidance:** Follow the interactive walkthrough, then switch to a clean starter board. Replaying it from an existing board opens a reference copy that you can leave with **Back to My Board**. An in-app guide explains the controls.

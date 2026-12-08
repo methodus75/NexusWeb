@@ -2,6 +2,13 @@
 
 All notable changes to **NexusWeb** are documented in this file.
 
+## [Unreleased]
+### Added
+- **Explicit Anchor Actions:** Tap an anchor for **Move**, **Link**, and **Delete** actions. Direct drag-to-link, perimeter movement, nearest-anchor snapping, and confirmation before deletion remain available. The **⊕** button places new anchors in the most open spot along the card perimeter.
+- **Movable Connection Labels:** Drag a connection pill to move its description; the Bezier curve reshapes to follow the new label position between its cards.
+
+---
+
 ## [v1.03.3] - 2026-12-07
 ### Added
 - **Dual-Gesture Anchor Repositioning:** Tap an anchor port to select it, then drag to slide it around the card perimeter. Unselected ports still drag to connect; holding for about 300ms before dragging and `Shift+Drag` remain direct slide gestures.
