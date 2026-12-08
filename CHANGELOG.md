@@ -4,8 +4,11 @@ All notable changes to **NexusWeb** are documented in this file.
 
 ## [Unreleased]
 ### Added
-- **Explicit Anchor Actions:** Tap an anchor for **Move**, **Link**, and **Delete** actions. Direct drag-to-link, perimeter movement, nearest-anchor snapping, and confirmation before deletion remain available. The **⊕** button places new anchors in the most open spot along the card perimeter.
+- **Anchor Gesture & Targeting Refinements:** Reduced hold-to-move to about 200ms. Dragging onto a specific existing anchor now targets that anchor; dropping elsewhere on the card retains nearest-anchor snapping. **Move**, **Link**, and **Delete** actions remain available.
+- **Friendlier Walkthrough:** Simplified the introduction board's titles and tips, especially the anchor instructions, and updated existing default walkthrough boards without replacing user-edited text.
+- **Title-Fit Cards:** Match title measurement to the rendered font and reserve space for all header buttons so new, starter, and walkthrough cards fit their topics.
 - **Movable Connection Labels:** Drag a connection pill to move its description; the Bezier curve reshapes to follow the new label position between its cards.
+- **Walkthrough Overview Layout:** Repositioned the five introduction cards into a spaced branching-and-converging diagram and calculate the initial camera to fit the full board on typical desktop screens. Known default walkthrough layouts migrate without resetting customized boards.
 
 ---
 

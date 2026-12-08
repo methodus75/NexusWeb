@@ -622,6 +622,7 @@
     .node-title {
       flex: 1;
       min-width: 0;
+      font-family: inherit;
       font-size: 0.83rem;
       font-weight: 600;
       color: var(--text-primary);
@@ -997,7 +998,7 @@
   <div id="walkthrough-cta-bar" role="region" aria-label="Walkthrough completion">
     <div class="wt-cta-text">
       <strong id="walkthrough-cta-title">Interactive Walkthrough</strong>
-      <span id="walkthrough-cta-copy">Explore the flow above, then launch your clean starter board.</span>
+      <span id="walkthrough-cta-copy">Try the tips above, then start with your own board.</span>
     </div>
     <button id="btn-lets-begin" class="emerald">Let's Begin →</button>
   </div>
@@ -1011,7 +1012,7 @@
       <button id="btn-close-quick-help" aria-label="Close quick help">✕</button>
     </div>
     <div class="qh-grid">
-      <div class="qh-row"><span class="qh-badge">●</span><span><strong>Blue Edge Dot:</strong> Tap for <strong>Move</strong>, <strong>Link</strong>, or <strong>Delete</strong>. Drag an unselected dot to link; use <strong>Link</strong> to pick a target card. Delete always confirms.</span></div>
+      <div class="qh-row"><span class="qh-badge">●</span><span><strong>Blue Edge Dot:</strong> Drag immediately to link. Drop on a specific anchor to connect to it; drop elsewhere on a card to snap to the nearest anchor. Hold for about 200ms before dragging to slide along the edge. <strong>Shift+drag</strong> also slides. Tap for <strong>Move</strong>, <strong>Link</strong>, or <strong>Delete</strong>; Move arms immediate sliding, and Delete always confirms.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-blue);">⊕</span><span><strong>Add Anchor Port:</strong> Places an extra connection anchor in the most open spot along the card edge.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-emerald);">✓</span><span><strong>Complete Task:</strong> Checks off card and files it under Completed in ☰ Menu.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-amber);">📌</span><span><strong>Pin / Lock:</strong> Freezes card position on the canvas and during Declutter.</span></div>
@@ -1045,8 +1046,8 @@
 
     <div id="panel-tools" class="drawer-panel">
       <div class="tool-card">
-        <h3>Replay Interactive Walkthrough</h3>
-        <p>Load the 5-card visual walkthrough showing multi-link branching, anchor ports, and task tools.</p>
+        <h3>Replay the Quick Tour</h3>
+        <p>Review the five-step tour of cards, links, and task tools. Your board stays saved while you explore.</p>
         <button id="btn-replay-walkthrough">Load Walkthrough Board</button>
       </div>
       <div class="tool-card">
@@ -1108,7 +1109,7 @@
       </div>
       <ul class="tutorial-list">
         <li><strong>Canvas & Cards:</strong> Drag empty space to pan; pinch or scroll to zoom. Drag any unlocked card by its header or edge to move. Tap the recessed <strong>pill box</strong> to edit its title without altering your notes below.</li>
-        <li><strong>Multi-Link Anchor Ports (● & ⊕):</strong> Drag an unselected blue edge dot and drop <em>anywhere</em> onto another card to connect to its nearest anchor. Tap a dot for <strong>Move</strong>, <strong>Link</strong>, or <strong>Delete</strong>; Move lets you drag it around the border, and Link lets you pick a target card or drag to connect. Delete always asks for confirmation and removes attached links too. Hold for about 300ms or use <strong>Shift+drag</strong> as direct slide gestures. Tap <strong>⊕</strong> to add an anchor in the most open spot along the card edge.</li>
+        <li><strong>Multi-Link Anchor Ports (● & ⊕):</strong> Drag a blue edge dot onto another card to connect. Drop directly on an existing anchor to connect to that point; drop elsewhere on the card to snap to the nearest anchor. To reposition an anchor, hold for about 200ms before dragging or use <strong>Shift+drag</strong>; tapping <strong>Move</strong> arms immediate sliding. Tap a dot for <strong>Move</strong>, <strong>Link</strong>, or <strong>Delete</strong>; Link lets you pick a target card or drag to connect. Delete always asks for confirmation and removes attached links too. Tap <strong>⊕</strong> to add an anchor in the most open spot along the card edge.</li>
         <li><strong>Edit or Move Connections (•••):</strong> Drag a label pill to move it; the connector curve follows the pill between its cards. Tap the pill to rename the relationship, flip its arrow direction, or <strong>Unlink</strong>.</li>
         <li><strong>To-Do Checkoff (✓) & Menu (☰):</strong> Tap <strong>✓</strong> to check off completed cards, then open <strong>☰ Menu</strong> to review or restore them anytime.</li>
         <li><strong>Pin (📌), Pinch-Resize (↺) & Undo (↶):</strong> Pin cards to lock them in place; pinch two fingers on a card (or drag its bottom-right corner) to resize, tap <strong>↺</strong> to restore default size, and use <strong>↶ Undo</strong> to step backward.</li>
@@ -1134,8 +1135,8 @@
 
     const MIN_CARD_WIDTH = 285;
     const MAX_INITIAL_CARD_WIDTH = 540;
-    const CARD_HEADER_TITLE_WIDTH_ALLOWANCE = 205;
-    const TITLE_MEASURE_FONT = '600 13.3px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const CARD_HEADER_TITLE_WIDTH_ALLOWANCE = 210;
+    const TITLE_MEASURE_FONT = '600 13.28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
     const DEFAULT_CARD_HEIGHT = 175;
     const MAX_UNDO_HISTORY = 30;
     const TAG_COLORS = ['#38bdf8', '#10b981', '#f59e0b', '#a855f7', '#f43f5e'];
@@ -1157,31 +1158,55 @@
       return Math.min(MAX_INITIAL_CARD_WIDTH, Math.max(MIN_CARD_WIDTH, desiredWidth));
     }
 
+    function computeWalkthroughCamera(nodes) {
+      const bounds = nodes.reduce(
+        (result, node) => ({
+          minX: Math.min(result.minX, node.x),
+          minY: Math.min(result.minY, node.y),
+          maxX: Math.max(result.maxX, node.x + node.width),
+          maxY: Math.max(result.maxY, node.y + node.height)
+        }),
+        { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
+      );
+      const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+      const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+      const availableWidth = Math.max(280, viewportWidth - 48);
+      const availableHeight = Math.max(240, viewportHeight - 170);
+      const contentWidth = bounds.maxX - bounds.minX;
+      const contentHeight = bounds.maxY - bounds.minY;
+      const scale = Math.max(
+        0.35,
+        Math.min(0.86, availableWidth / contentWidth, availableHeight / contentHeight)
+      );
+
+      return {
+        x: (viewportWidth - contentWidth * scale) / 2 - bounds.minX * scale,
+        y: 70 + (availableHeight - contentHeight * scale) / 2 - bounds.minY * scale,
+        scale
+      };
+    }
+
     /* Stage 1: Progressive 5-Card Interactive Walkthrough Board
        - Card 1 introduces card creation & navigation -> links to Card 2 ("Next Step")
        - Card 2 demonstrates multi-link idea branching from a single shared anchor ->
          branches simultaneously to Card 3 ("Branch Idea A") and Card 4 ("Branch Idea B")
        - Card 3 & Card 4 converge into Card 5 ("Wrap Up") to show multi-input flow */
     function buildWalkthroughBoard() {
-      const c1Title = '1. Start Here: Creating Cards';
-      const c2Title = '2. Anchor Ports & Multi-Linking';
-      const c3Title = '3. Line Labels & Unlinking';
-      const c4Title = '4. To-Do Checkoff & Pinning';
-      const c5Title = '5. Resize (↺), Undo & Begin';
+      const c1Title = '1. Add a Card';
+      const c2Title = '2. Connect Ideas';
+      const c3Title = '3. Edit Links';
+      const c4Title = '4. Track Tasks';
+      const c5Title = '5. Resize & Start';
 
-      return {
-        isWalkthrough: true,
-        isReferenceWalkthrough: false,
-        camera: { x: 35, y: 78, scale: 0.86 },
-        nodes: [
+      const nodes = [
           {
             id: 'wt-1-start',
-            x: 30,
+            x: 20,
             y: 170,
             width: computeInitialCardWidth(c1Title),
             height: 185,
             title: c1Title,
-            content: 'Click "+ New Card" at the top to add cards anytime. Drag any card edge to move it, or tap the dark pill box above to edit a topic without touching your notes.',
+            content: 'Click "+ New Card" to add an idea. Drag a card to move it. Tap its title to rename it; your notes stay separate.',
             color: '#38bdf8',
             pinned: false,
             completed: false,
@@ -1192,12 +1217,12 @@
           },
           {
             id: 'wt-2-anchors',
-            x: 580,
+            x: 475,
             y: 170,
             width: computeInitialCardWidth(c2Title),
             height: 195,
             title: c2Title,
-            content: 'Drag an unselected blue edge dot (●) onto another card to connect it to the nearest anchor. Tap a dot for Move, Link, or Delete. Move lets you drag around the border; Link lets you choose a target card. Tap ⊕ to add an anchor in the most open spot along the edge.',
+            content: 'Drag a blue dot to a card to connect. Drop on a dot to choose it, or elsewhere on the card to snap to the nearest dot. Hold 200ms, then drag to move it. Tap a dot for more options.',
             color: '#10b981',
             pinned: false,
             completed: false,
@@ -1209,12 +1234,12 @@
           },
           {
             id: 'wt-3-lines',
-            x: 1155,
-            y: 35,
+            x: 935,
+            y: 20,
             width: computeInitialCardWidth(c3Title),
             height: 185,
             title: c3Title,
-            content: 'Drag a connection pill (like "Branch Idea A") to move it; the curve bends to follow. Tap the pill to rename the relationship, flip its arrow direction, or Unlink.',
+            content: 'Drag a link label to move it; the line follows. Tap it to rename the link, flip its arrow, or unlink it.',
             color: '#a855f7',
             pinned: false,
             completed: false,
@@ -1226,12 +1251,12 @@
           },
           {
             id: 'wt-4-tasks',
-            x: 1155,
-            y: 315,
+            x: 935,
+            y: 320,
             width: computeInitialCardWidth(c4Title),
             height: 185,
             title: c4Title,
-            content: 'Using NexusWeb as a task board? Tap ✓ to mark items done and review them inside "☰ Menu". Tap 📌 to lock key cards in place so Declutter keeps them anchored.',
+            content: 'Tap ✓ when a task is done. Find completed cards in ☰ Menu. Tap 📌 to keep an important card in place.',
             color: '#f59e0b',
             pinned: false,
             completed: false,
@@ -1243,12 +1268,12 @@
           },
           {
             id: 'wt-5-finish',
-            x: 1706,
+            x: 1395,
             y: 170,
             width: computeInitialCardWidth(c5Title),
             height: 190,
             title: c5Title,
-            content: 'Pinch two fingers on a card (or drag its bottom-right corner) to resize, and tap ↺ to restore default size. Ready for your own board? Click "Let\'s Begin →" in the bottom corner!',
+            content: 'Pinch a card or drag its bottom-right corner to resize it; ↺ appears to reset its size. Undo reverses your last change. Choose "Let\'s Begin →" when you\'re ready.',
             color: '#f43f5e',
             pinned: false,
             completed: false,
@@ -1257,8 +1282,8 @@
               { id: 'anc-wt5-l', edge: 'left', t: 0.5 }
             ]
           }
-        ],
-        connections: [
+        ];
+      const connections = [
           {
             id: 'conn-wt-1',
             fromNode: 'wt-1-start',
@@ -1299,7 +1324,14 @@
             toAnchor: 'anc-wt5-l',
             label: 'Wrap Up'
           }
-        ]
+      ];
+
+      return {
+        isWalkthrough: true,
+        isReferenceWalkthrough: false,
+        camera: computeWalkthroughCamera(nodes),
+        nodes,
+        connections
       };
     }
 
@@ -1489,7 +1521,7 @@
         : 'Interactive Walkthrough';
       walkthroughCtaCopy.textContent = isReferenceWalkthrough
         ? 'You are viewing the guide. Your board is saved and untouched.'
-        : 'Explore the flow above, then launch your clean starter board.';
+        : 'Try the tips above, then start with your own board.';
       walkthroughCtaButton.textContent = isReferenceWalkthrough
         ? '← Back to My Board'
         : 'Let\'s Begin →';
@@ -1516,7 +1548,6 @@
       try {
         const currentRaw = localStorage.getItem(STORAGE_KEY);
         const raw = currentRaw || localStorage.getItem(LEGACY_STORAGE_KEY);
-        const migratingLegacyState = !currentRaw && Boolean(raw);
         if (!raw) return buildWalkthroughBoard();
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.nodes)) {
@@ -1543,25 +1574,89 @@
             n.anchors = [{ id: 'anc-' + n.id + '-1', edge: 'right', t: 0.5 }];
           }
         });
-        if (migratingLegacyState && parsed.isWalkthrough && !parsed.isReferenceWalkthrough) {
+        if (parsed.isWalkthrough) {
           const defaultWalkthrough = buildWalkthroughBoard();
           const defaultNodes = new Map(defaultWalkthrough.nodes.map((node) => [node.id, node]));
-          const previousPositions = {
-            'wt-2-anchors': 560,
-            'wt-3-lines': 1120,
-            'wt-4-tasks': 1120,
-            'wt-5-finish': 1650
-          };
+          const previousTitles = new Map([
+            ['wt-1-start', '1. Start Here: Creating Cards'],
+            ['wt-2-anchors', '2. Anchor Ports & Multi-Linking'],
+            ['wt-3-lines', '3. Line Labels & Unlinking'],
+            ['wt-4-tasks', '4. To-Do Checkoff & Pinning'],
+            ['wt-5-finish', '5. Resize (↺), Undo & Begin']
+          ]);
+          const previousContent = new Map([
+            [
+              'wt-1-start',
+              ['Click "+ New Card" at the top to add cards anytime. Drag any card edge to move it, or tap the dark pill box above to edit a topic without touching your notes.']
+            ],
+            [
+              'wt-2-anchors',
+              [
+                'Drag a blue edge dot (●) onto another card to connect. Drop directly on an existing anchor to choose it, or drop elsewhere on the card to snap to the nearest one. Hold for about 200ms before dragging to reposition an anchor, or tap Move to arm immediate sliding. Tap a dot for Move, Link, or Delete; Link lets you choose a target card. Tap ⊕ to add an anchor in the most open spot along the edge.',
+                'Drag from a blue edge dot (●) and drop onto a specific anchor to choose it, or elsewhere on a card to snap to the nearest anchor. Notice how this single right anchor branches out to two cards at once! Tap ⊕ to add an anchor in the most open spot or hold for 200ms/Shift-drag to slide it.',
+                'Drag from a blue edge dot (●) and drop anywhere onto another card—it snaps to the nearest existing anchor. Notice how this single right anchor branches out to two cards at once! Tap ⊕ to add anchors or hold/Shift-drag to slide them.',
+                'Drag a blue dot to a card to connect. Drop on a dot to choose it, or elsewhere to snap to the nearest. Hold for 200ms, then drag to move it. Tap for options; use ⊕ to add a dot.'
+              ]
+            ],
+            [
+              'wt-3-lines',
+              ['Drag a connection pill (like "Branch Idea A") to move it; the curve bends to follow. Tap the pill to rename the relationship, flip its arrow direction, or Unlink.']
+            ],
+            [
+              'wt-4-tasks',
+              ['Using NexusWeb as a task board? Tap ✓ to mark items done and review them inside "☰ Menu". Tap 📌 to lock key cards in place so Declutter keeps them anchored.']
+            ],
+            [
+              'wt-5-finish',
+              ['Pinch two fingers on a card (or drag its bottom-right corner) to resize, and tap ↺ to restore default size. Ready for your own board? Click "Let\'s Begin →" in the bottom corner!']
+            ]
+          ]);
+          const previousLayouts = [
+            {
+              'wt-1-start': { x: 30, y: 170 },
+              'wt-2-anchors': { x: 580, y: 170 },
+              'wt-3-lines': { x: 1155, y: 35 },
+              'wt-4-tasks': { x: 1155, y: 315 },
+              'wt-5-finish': { x: 1706, y: 170 }
+            },
+            {
+              'wt-1-start': { x: 30, y: 170 },
+              'wt-2-anchors': { x: 560, y: 170 },
+              'wt-3-lines': { x: 1120, y: 35 },
+              'wt-4-tasks': { x: 1120, y: 315 },
+              'wt-5-finish': { x: 1650, y: 170 }
+            }
+          ];
+          const walkthroughNodes = parsed.nodes.filter((node) => defaultNodes.has(node.id));
+          const matchesPreviousLayout = previousLayouts.some(
+            (previousLayout) =>
+              walkthroughNodes.length === defaultNodes.size &&
+              walkthroughNodes.every((node) => {
+                const position = previousLayout[node.id];
+                return position && node.x === position.x && node.y === position.y;
+              })
+          );
+          if (matchesPreviousLayout) {
+            walkthroughNodes.forEach((node) => {
+              const defaultNode = defaultNodes.get(node.id);
+              node.x = defaultNode.x;
+              node.y = defaultNode.y;
+            });
+            parsed.camera = defaultWalkthrough.camera;
+          }
           parsed.nodes.forEach((node) => {
             const defaultNode = defaultNodes.get(node.id);
             if (!defaultNode) return;
-            if (node.x === previousPositions[node.id]) node.x = defaultNode.x;
-            if (
-              node.id === 'wt-2-anchors' &&
-              node.content ===
-              'Drag from a blue edge dot (●) and drop anywhere onto another card—it snaps to the nearest existing anchor. Notice how this single right anchor branches out to two cards at once! Tap ⊕ to add an anchor in the most open spot or hold/Shift-drag to slide it.'
-            ) {
+            if (node.title === previousTitles.get(node.id)) {
+              node.title = defaultNode.title;
+            }
+            const oldContent = previousContent.get(node.id) || [];
+            if (oldContent.includes(node.content)) {
               node.content = defaultNode.content;
+            }
+            if (!node.manuallyResized) {
+              node.baseWidth = computeInitialCardWidth(node.title);
+              node.width = node.baseWidth;
             }
           });
         }
@@ -2128,7 +2223,7 @@
           portEl.className = 'anchor-port';
           portEl.dataset.nodeId = node.id;
           portEl.dataset.anchorId = anchor.id;
-          portEl.title = 'Tap for Move, Link, or Delete • Drag an unselected anchor to link';
+          portEl.title = 'Drag to link • Drop on an anchor to choose • Hold 200ms then drag to move';
 
           positionPortElement(portEl, anchor, w, h);
 
@@ -2145,11 +2240,8 @@
               setSelectedAnchor(null);
             }
 
-            let mode = e.shiftKey
-              ? 'slide'
-              : wasSelected && selectedAnchorAction !== 'link'
-                ? 'selected-pending'
-                : 'connect';
+            const hasExplicitMove = wasSelected && selectedAnchorAction === 'move';
+            let mode = e.shiftKey ? 'slide' : hasExplicitMove ? 'selected-pending' : 'connect';
             let holdTimer = null;
             let holdElapsed = false;
             let checkpointSaved = false;
@@ -2206,11 +2298,11 @@
               renderConnections();
             };
 
-            if (!e.shiftKey && (!wasSelected || selectedAnchorAction === 'link')) {
+            if (!e.shiftKey && !hasExplicitMove) {
               holdTimer = setTimeout(() => {
                 holdTimer = null;
                 holdElapsed = true;
-              }, 300);
+              }, 200);
             }
             if (e.shiftKey) {
               if (wasSelected && selectedAnchor) {
@@ -2263,7 +2355,13 @@
 
                 const targetNode = state.nodes.find((n) => n.id === targetCardEl.dataset.id);
                 if (targetNode && Array.isArray(targetNode.anchors) && targetNode.anchors.length > 0) {
-                  const nearestAnc = resolveTargetAnchor(targetNode, sourceWorld, worldPt);
+                  const hoveredPort = elUnder.closest('.anchor-port');
+                  const directAnchor =
+                    hoveredPort && hoveredPort.dataset.nodeId === targetNode.id
+                      ? targetNode.anchors.find((item) => item.id === hoveredPort.dataset.anchorId)
+                      : null;
+                  const nearestAnc =
+                    directAnchor || resolveTargetAnchor(targetNode, sourceWorld, worldPt);
                   hoveredSnapPortEl = targetCardEl.querySelector(
                     `.anchor-port[data-anchor-id="${nearestAnc.id}"]`
                   );
@@ -2327,7 +2425,12 @@
                 selectedAnchor.anchorId === anchor.id &&
                 selectedAnchorAction === 'link';
               const dropWorld = clientToWorld(upEvent.clientX, upEvent.clientY);
-              connectFromAnchorToNode(node, anchor, targetNode, dropWorld);
+              const targetPortEl = elUnder.closest('.anchor-port');
+              const targetAnchorId =
+                targetPortEl && targetPortEl.dataset.nodeId === targetNode.id
+                  ? targetPortEl.dataset.anchorId
+                  : null;
+              connectFromAnchorToNode(node, anchor, targetNode, dropWorld, targetAnchorId);
               if (wasExplicitLink) setSelectedAnchor(null);
             };
 
