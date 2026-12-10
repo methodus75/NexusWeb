@@ -5,6 +5,7 @@ NexusWeb is a mobile-friendly visual workspace for turning freeform ideas into c
 ## What You Can Do
 
 - **Capture and organize ideas:** Create cards for notes or tasks, arrange them on an infinite canvas, and use colors to group related items. Card widths account for title text and header controls, including on starter and walkthrough cards.
+- **Dictate card notes:** Tap **Dictate** in a card's notes area to insert speech as text at the cursor. Tap it again to stop dictating. This uses browser speech recognition, so it requires microphone permission and a supported browser.
 - **Show relationships:** Connect cards to map sequences, branches, and converging ideas. Use **⊕** to add an anchor in the most open spot along a card edge. Drag an anchor onto another card to connect; drop directly on an existing anchor to choose it, or drop elsewhere on the card to snap to the nearest anchor. Hold an anchor for about 200ms before dragging to reposition it, or use **Shift+drag**. Tap an anchor for **Move**, **Link**, and **Delete** actions; Move arms immediate sliding, Link lets you choose a target card, and Delete confirms before removing the anchor and any attached links. Drag a connection label pill to move it and reshape the curve between its cards.
 - **Plan and track work:** Mark cards complete, review or restore completed items, and pin important cards in place.
 - **Shape your workspace:** Move and resize cards, zoom and pan around the board, and declutter overlapping cards when needed.

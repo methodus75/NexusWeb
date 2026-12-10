@@ -2,16 +2,19 @@
 
 All notable changes to **NexusWeb** are documented in this file.
 
-## [Unreleased]
+## [v1.04] - 2026-12-09
 ### Added
+- **Card Dictation:** Added a clearly labelled **Dictate** microphone button to every card's notes area. Uses browser speech recognition to insert spoken text at the cursor and supports continuous dictation until stopped. Browser support and microphone permission are required.
+- **Toolbar Banner Branding:** Updated the toolbar brand to use `Assets/NexusWeb_Banner_NoGlow.png`, with proportional `contain` scaling to preserve the banner artwork.
 - **Anchor Gesture & Targeting Refinements:** Reduced hold-to-move to about 200ms. Dragging onto a specific existing anchor now targets that anchor; dropping elsewhere on the card retains nearest-anchor snapping. **Move**, **Link**, and **Delete** actions remain available.
 - **Friendlier Walkthrough:** Simplified the introduction board's titles and tips, especially the anchor instructions, and updated existing default walkthrough boards without replacing user-edited text.
 - **Title-Fit Cards:** Match title measurement to the rendered font and reserve space for all header buttons so new, starter, and walkthrough cards fit their topics.
 - **Movable Connection Labels:** Drag a connection pill to move its description; the Bezier curve reshapes to follow the new label position between its cards.
 - **Walkthrough Overview Layout:** Repositioned the five introduction cards into a spaced branching-and-converging diagram and calculate the initial camera to fit the full board on typical desktop screens. Known default walkthrough layouts migrate without resetting customized boards.
+- **Dictate Walkthrough & Help:** Added dictation guidance to the complete guide, quick-icon guide, and the first walkthrough card.
 
 ### Changed
-- **Toolbar Branding:** Replaced the text wordmark with the transparent `NW_Title2_T.png` logo, sized for desktop and mobile toolbar layouts.
+- **Versioned Persistence:** Updated the page title and toolbar badge to v1.04 and moved board storage to `nexusweb_user_board_v1_04`, with compatibility for the v1.03.3 board storage key.
 
 ---
 

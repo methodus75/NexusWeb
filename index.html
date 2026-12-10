@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
-  <title>NexusWeb v1.03.3 — Visual Workflow & Task Canvas</title>
+  <title>NexusWeb v1.04 — Visual Workflow & Task Canvas</title>
   <style>
     /* ==========================================================================
        1. BASE STYLES & THEME VARIABLES
@@ -726,6 +726,54 @@
       color: var(--text-primary);
     }
 
+    .speech-btn {
+      position: absolute;
+      left: 12px;
+      bottom: 5px;
+      min-width: 82px;
+      height: 28px;
+      padding: 4px 9px;
+      gap: 5px;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--accent-blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .speech-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .speech-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--accent-blue);
+    }
+
+    .speech-btn.listening {
+      color: #fda4af;
+      border-color: var(--accent-rose);
+      background: rgba(244, 63, 94, 0.18);
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.12);
+      animation: speech-pulse 1.2s ease-in-out infinite;
+    }
+
+    .node-content {
+      padding-bottom: 30px;
+    }
+
+    @keyframes speech-pulse {
+      50% { box-shadow: 0 0 0 5px rgba(244, 63, 94, 0.05); }
+    }
+
     .resize-handle {
       position: absolute;
       right: 4px;
@@ -992,7 +1040,7 @@
     </button>
     <div class="brand">
       <img class="brand-logo" src="Assets/NexusWeb_Banner_NoGlow.png" alt="NexusWeb" />
-      <span class="version-badge">v1.03.3</span>
+      <span class="version-badge">v1.04</span>
     </div>
     <button id="btn-add-node" class="primary">+ New Card</button>
     <button id="btn-undo" title="Undo last board change" disabled>↶ Undo</button>
@@ -1030,6 +1078,7 @@
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-amber);">📌</span><span><strong>Pin / Lock:</strong> Freezes card position on the canvas and during Declutter.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-blue);">↺</span><span><strong>Reset Card Size:</strong> Appears after resizing; snaps card back to default size.</span></div>
       <div class="qh-row"><span class="qh-badge">•••</span><span><strong>Line Pill:</strong> Drag to move the label and bend its curve; tap to rename, flip the arrow, or Unlink.</span></div>
+      <div class="qh-row"><span class="qh-badge">MIC</span><span><strong>Dictate:</strong> Tap <strong>Dictate</strong> in a card's notes area to add speech to text. Tap it again to stop.</span></div>
     </div>
     <button id="btn-open-full-guide" class="primary" style="justify-content:center;">Open Full Interactive Guide</button>
   </div>
@@ -1116,7 +1165,7 @@
   <div id="tutorial-backdrop" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
     <div class="tutorial-card">
       <div class="tutorial-header">
-        <h2 id="tutorial-title">NexusWeb v1.03.3 — Complete Guide</h2>
+        <h2 id="tutorial-title">NexusWeb v1.04 — Complete Guide</h2>
         <button id="btn-close-tutorial" aria-label="Close guide">✕</button>
       </div>
       <ul class="tutorial-list">
@@ -1125,6 +1174,7 @@
         <li><strong>Edit or Move Connections (•••):</strong> Drag a label pill to move it; the connector curve follows the pill between its cards. Tap the pill to rename the relationship, flip its arrow direction, or <strong>Unlink</strong>.</li>
         <li><strong>To-Do Checkoff (✓) & Menu (☰):</strong> Tap <strong>✓</strong> to check off completed cards, then open <strong>☰ Menu</strong> to review or restore them anytime.</li>
         <li><strong>Pin (📌), Pinch-Resize (↺) & Undo (↶):</strong> Pin cards to lock them in place; pinch two fingers on a card (or drag its bottom-right corner) to resize, tap <strong>↺</strong> to restore default size, and use <strong>↶ Undo</strong> to step backward.</li>
+        <li><strong>Dictate Card Notes:</strong> Tap <strong>Dictate</strong> in a card's notes area to insert speech as text at the cursor. Tap the button again to stop; microphone permission and browser Web Speech support are required.</li>
       </ul>
       <div style="display:flex; justify-content:flex-end;">
         <button id="btn-got-it" class="primary">Got It</button>
@@ -1141,9 +1191,9 @@
     /* ==========================================================================
        1. APPLICATION STATE, DYNAMIC WIDTH SIZING & TWO-STAGE BOARDS
        ========================================================================== */
-    const STORAGE_KEY = 'nexusweb_user_board_v1_03_3';
-    const LEGACY_STORAGE_KEY = 'nexusweb_user_board_v1_03_2';
-    const REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup_v1_03_3';
+    const STORAGE_KEY = 'nexusweb_user_board_v1_04';
+    const LEGACY_STORAGE_KEY = 'nexusweb_user_board_v1_03_3';
+    const REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup_v1_04';
 
     const MIN_CARD_WIDTH = 285;
     const MAX_INITIAL_CARD_WIDTH = 540;
@@ -1218,7 +1268,7 @@
             width: computeInitialCardWidth(c1Title),
             height: 185,
             title: c1Title,
-            content: 'Click "+ New Card" to add an idea. Drag a card to move it. Tap its title to rename it; your notes stay separate.',
+            content: 'Click "+ New Card" to add an idea. Drag a card to move it. Tap its title to rename it; your notes stay separate. Use Dictate to add speech to text in the notes area.',
             color: '#38bdf8',
             pinned: false,
             completed: false,
@@ -1435,6 +1485,7 @@
     let state = loadState();
     let undoStack = [];
     let activeConnIdForPopover = null;
+    let activeDictation = null;
 
     // DOM References
     const viewport = document.getElementById('viewport');
@@ -1599,7 +1650,10 @@
           const previousContent = new Map([
             [
               'wt-1-start',
-              ['Click "+ New Card" at the top to add cards anytime. Drag any card edge to move it, or tap the dark pill box above to edit a topic without touching your notes.']
+              [
+                'Click "+ New Card" at the top to add cards anytime. Drag any card edge to move it, or tap the dark pill box above to edit a topic without touching your notes.',
+                'Click "+ New Card" at the top to add cards anytime. Drag any card edge to move it, or tap the dark pill box above to edit a topic without touching your notes. Use the Dictate button in the notes area to add speech to text.'
+              ]
             ],
             [
               'wt-2-anchors',
@@ -2224,7 +2278,14 @@
             </div>
           </div>
           <div class="node-body">
-            <textarea class="node-content" placeholder="Write notes or task details here...">${escapeHtml(node.content)}</textarea>
+            <textarea class="node-content" placeholder="Write notes or task details here, or use Dictate...">${escapeHtml(node.content)}</textarea>
+            <button class="speech-btn" type="button" title="Dictate card notes" aria-label="Dictate card notes" aria-pressed="false">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5.25" y="1.25" width="5.5" height="8.5" rx="2.75" />
+                <path d="M3.25 7.25v.5a4.75 4.75 0 0 0 9.5 0v-.5M8 12.5v2.25M5.5 14.75h5" />
+              </svg>
+              <span>Dictate</span>
+            </button>
             <div class="resize-handle" title="Drag corner or pinch card with two fingers to resize"></div>
           </div>
         `;
@@ -2507,6 +2568,103 @@
           }
           node.content = e.target.value;
           saveState();
+        });
+
+        const speechBtn = card.querySelector('.speech-btn');
+        speechBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+
+          if (activeDictation && activeDictation.cardId === node.id) {
+            activeDictation.recognition.stop();
+            return;
+          }
+
+          if (activeDictation) {
+            activeDictation.recognition.stop();
+          }
+
+          const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!SpeechRecognition) {
+            statusPill.textContent = 'Speech to text is not supported in this browser';
+            return;
+          }
+
+          const recognition = new SpeechRecognition();
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          recognition.lang = navigator.language || 'en-US';
+
+          const baseText = contentArea.value;
+          const insertionStart = contentArea.selectionStart ?? baseText.length;
+          const insertionEnd = contentArea.selectionEnd ?? insertionStart;
+          let finalTranscript = '';
+          let dictationUndoRecorded = false;
+
+          const updateDictatedText = (interimTranscript = '') => {
+            if (!dictationUndoRecorded) {
+              recordUndoCheckpoint();
+              dictationUndoRecorded = true;
+            }
+            const spokenText = (finalTranscript + interimTranscript).trim();
+            if (!spokenText) return;
+
+            const before = baseText.slice(0, insertionStart);
+            const after = baseText.slice(insertionEnd);
+            const leadingSpace = before && !/\s$/.test(before) ? ' ' : '';
+            const trailingSpace = after && !/^\s/.test(after) ? ' ' : '';
+            contentArea.value = before + leadingSpace + spokenText + trailingSpace + after;
+            node.content = contentArea.value;
+            saveState();
+          };
+
+          recognition.onstart = () => {
+            activeDictation = { cardId: node.id, recognition, button: speechBtn };
+            speechBtn.classList.add('listening');
+            speechBtn.setAttribute('aria-pressed', 'true');
+            speechBtn.title = 'Stop dictation';
+            statusPill.textContent = 'Listening...';
+          };
+
+          recognition.onresult = (event) => {
+            let interimTranscript = '';
+            for (let i = event.resultIndex; i < event.results.length; i += 1) {
+              const transcript = event.results[i][0].transcript;
+              if (event.results[i].isFinal) {
+                finalTranscript += `${transcript} `;
+              } else {
+                interimTranscript += transcript;
+              }
+            }
+            updateDictatedText(interimTranscript);
+          };
+
+          recognition.onerror = (event) => {
+            const labels = {
+              'not-allowed': 'Microphone permission was denied',
+              'no-speech': 'No speech was detected',
+              'audio-capture': 'No microphone is available',
+              'network': 'Speech recognition network error'
+            };
+            statusPill.textContent = labels[event.error] || `Speech recognition error: ${event.error}`;
+          };
+
+          recognition.onend = () => {
+            if (activeDictation && activeDictation.recognition === recognition) {
+              activeDictation = null;
+            }
+            speechBtn.classList.remove('listening');
+            speechBtn.setAttribute('aria-pressed', 'false');
+            speechBtn.title = 'Dictate card notes';
+            if (dictationUndoRecorded) {
+              saveState('Dictation saved');
+            }
+          };
+
+          try {
+            recognition.start();
+          } catch (err) {
+            statusPill.textContent = 'Unable to start speech to text';
+          }
         });
 
         card.querySelector('.node-tag').addEventListener('click', (e) => {
