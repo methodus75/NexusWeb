@@ -15,6 +15,7 @@ All notable changes to **NexusWeb** are documented in this file.
 
 ### Changed
 - **Versioned Persistence:** Updated the page title and toolbar badge to v1.04 and moved board storage to `nexusweb_user_board_v1_04`, with compatibility for the v1.03.3 board storage key.
+- **Reset Behavior:** Resetting the board now exits Reference Walkthrough mode and reliably replaces the canvas with the three-card starter template.
 
 ---
 

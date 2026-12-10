@@ -1194,6 +1194,7 @@
     const STORAGE_KEY = 'nexusweb_user_board_v1_04';
     const LEGACY_STORAGE_KEY = 'nexusweb_user_board_v1_03_3';
     const REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup_v1_04';
+    const LEGACY_REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup_v1_03_3';
 
     const MIN_CARD_WIDTH = 285;
     const MAX_INITIAL_CARD_WIDTH = 540;
@@ -1537,7 +1538,8 @@
     }
 
     function readReferenceBoardBackup() {
-      const raw = localStorage.getItem(REFERENCE_BACKUP_STORAGE_KEY);
+      const raw = localStorage.getItem(REFERENCE_BACKUP_STORAGE_KEY)
+        || localStorage.getItem(LEGACY_REFERENCE_BACKUP_STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (
@@ -1745,10 +1747,6 @@
     }
 
     function transitionToStarterTemplate(confirmFirst = false) {
-      if (state.isReferenceWalkthrough) {
-        statusPill.textContent = 'Return to My Board before resetting the starter board.';
-        return;
-      }
       if (
         confirmFirst &&
         !confirm('Reset your board to the clean 3-card starter template? Your current cards will be replaced.')
