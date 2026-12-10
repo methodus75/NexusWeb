@@ -1074,7 +1074,7 @@
     <div class="qh-grid">
       <div class="qh-row"><span class="qh-badge">●</span><span><strong>Blue Edge Dot:</strong> Drag immediately to link. Drop on a specific anchor to connect to it; drop elsewhere on a card to snap to the nearest anchor. Hold for about 200ms before dragging to slide along the edge. <strong>Shift+drag</strong> also slides. Tap for <strong>Move</strong>, <strong>Link</strong>, or <strong>Delete</strong>; Move arms immediate sliding, and Delete always confirms.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-blue);">⊕</span><span><strong>Add Anchor Port:</strong> Places an extra connection anchor in the most open spot along the card edge.</span></div>
-      <div class="qh-row"><span class="qh-badge" style="color:var(--accent-emerald);">✓</span><span><strong>Complete Task:</strong> Checks off card and files it under Completed in ☰ Menu.</span></div>
+      <div class="qh-row"><span class="qh-badge" style="color:var(--accent-emerald);">✓</span><span><strong>Complete Task:</strong> Confirms, then removes the card from the canvas and files it under Completed in ☰ Menu.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-amber);">📌</span><span><strong>Pin / Lock:</strong> Freezes card position on the canvas and during Declutter.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-blue);">↺</span><span><strong>Reset Card Size:</strong> Appears after resizing; snaps card back to default size.</span></div>
       <div class="qh-row"><span class="qh-badge">•••</span><span><strong>Line Pill:</strong> Drag to move the label and bend its curve; tap to rename, flip the arrow, or Unlink.</span></div>
@@ -1172,7 +1172,7 @@
         <li><strong>Canvas & Cards:</strong> Drag empty space to pan; pinch or scroll to zoom. Drag any unlocked card by its header or edge to move. Tap the recessed <strong>pill box</strong> to edit its title without altering your notes below.</li>
         <li><strong>Multi-Link Anchor Ports (● & ⊕):</strong> Drag a blue edge dot onto another card to connect. Drop directly on an existing anchor to connect to that point; drop elsewhere on the card to snap to the nearest anchor. To reposition an anchor, hold for about 200ms before dragging or use <strong>Shift+drag</strong>; tapping <strong>Move</strong> arms immediate sliding. Tap a dot for <strong>Move</strong>, <strong>Link</strong>, or <strong>Delete</strong>; Link lets you pick a target card or drag to connect. Delete always asks for confirmation and removes attached links too. Tap <strong>⊕</strong> to add an anchor in the most open spot along the card edge.</li>
         <li><strong>Edit or Move Connections (•••):</strong> Drag a label pill to move it; the connector curve follows the pill between its cards. Tap the pill to rename the relationship, flip its arrow direction, or <strong>Unlink</strong>.</li>
-        <li><strong>To-Do Checkoff (✓) & Menu (☰):</strong> Tap <strong>✓</strong> to check off completed cards, then open <strong>☰ Menu</strong> to review or restore them anytime.</li>
+        <li><strong>To-Do Checkoff (✓) & Menu (☰):</strong> Tap <strong>✓</strong> and confirm to file a card as completed. It leaves the main canvas and appears in <strong>☰ Menu → Completed</strong>, where it can be restored or deleted.</li>
         <li><strong>Pin (📌), Pinch-Resize (↺) & Undo (↶):</strong> Pin cards to lock them in place; pinch two fingers on a card (or drag its bottom-right corner) to resize, tap <strong>↺</strong> to restore default size, and use <strong>↶ Undo</strong> to step backward.</li>
         <li><strong>Dictate Card Notes:</strong> Tap <strong>Dictate</strong> in a card's notes area to insert speech as text at the cursor. Tap the button again to stop; microphone permission and browser Web Speech support are required.</li>
       </ul>
@@ -1327,7 +1327,7 @@
             width: computeInitialCardWidth(c4Title),
             height: 185,
             title: c4Title,
-            content: 'Tap ✓ when a task is done. Find completed cards in ☰ Menu. Tap 📌 to keep an important card in place.',
+            content: 'Tap ✓ when a task is done and confirm filing. Find completed cards in ☰ Menu. Tap 📌 to keep an important card in place.',
             color: '#f59e0b',
             pinned: false,
             completed: false,
@@ -1440,7 +1440,7 @@
             width: computeInitialCardWidth(t2),
             height: DEFAULT_CARD_HEIGHT,
             title: t2,
-            content: 'Check off ✓ when complete, or branch additional cards from the anchor ports.',
+            content: 'Confirm ✓ to file a card when complete, or branch additional cards from the anchor ports.',
             color: '#10b981',
             pinned: false,
             completed: false,
@@ -1704,7 +1704,7 @@
             ],
             [
               'wt-4-tasks',
-              ['Using NexusWeb as a task board? Tap ✓ to mark items done and review them inside "☰ Menu". Tap 📌 to lock key cards in place so Declutter keeps them anchored.']
+              ['Using NexusWeb as a task board? Tap ✓ and confirm filing to move completed cards into "☰ Menu". Tap 📌 to lock key cards in place so Declutter keeps them anchored.']
             ],
             [
               'wt-5-finish',
@@ -1848,7 +1848,7 @@
         panelCompleted.innerHTML = `
           <div class="tool-card">
             <h3>No completed items yet</h3>
-            <p>Tap the <strong>✓</strong> checkmark on any card header to mark tasks or ideas complete. They will appear here for easy review.</p>
+            <p>Tap the <strong>✓</strong> checkmark on any card header to file tasks or ideas as completed. They will leave the canvas and appear here for review.</p>
           </div>
         `;
         return;
@@ -2263,7 +2263,7 @@
     function renderBoard() {
       nodesContainer.innerHTML = '';
 
-      state.nodes.forEach((node) => {
+      state.nodes.filter((node) => !node.completed).forEach((node) => {
         const baseW = node.baseWidth || computeInitialCardWidth(node.title);
         const w = node.width || baseW;
         const h = node.height || DEFAULT_CARD_HEIGHT;
@@ -2713,6 +2713,12 @@
 
         card.querySelector('.btn-done').addEventListener('click', (e) => {
           e.stopPropagation();
+          if (!node.completed) {
+            const cardName = node.title.trim() || 'Untitled Card';
+            if (!confirm(`File "${cardName}" as completed?\n\nIt will leave the main canvas and appear in ☰ Menu → Completed.`)) {
+              return;
+            }
+          }
           recordUndoCheckpoint();
           node.completed = !node.completed;
           renderBoard();
@@ -3216,6 +3222,9 @@
       connectionLabelsGroup.innerHTML = '';
 
       state.connections.forEach((conn) => {
+        const fromNode = state.nodes.find((node) => node.id === conn.fromNode);
+        const toNode = state.nodes.find((node) => node.id === conn.toNode);
+        if (!fromNode || !toNode || fromNode.completed || toNode.completed) return;
         const geometry = getConnectionCurveGeometry(conn);
         if (!geometry) return;
         const { p1, p2, c1x, c1y, c2x, c2y, midX, midY } = geometry;

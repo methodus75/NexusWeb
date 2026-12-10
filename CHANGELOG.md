@@ -6,6 +6,7 @@ All notable changes to **NexusWeb** are documented in this file.
 ### Fixed
 - **Starter Board Reset:** Resetting a board or Reference Walkthrough now replaces the canvas with the three-card starter template instead of stopping or showing no populated board.
 - **Reference Backup Compatibility:** Restoring **Back to My Board** now checks v1.04.1, v1.04, and v1.03.3 backup keys so existing boards remain recoverable after upgrades.
+- **Completed Card Filing:** Marking a card complete now confirms the action, removes the card from the main canvas, and files it in **☰ Menu → Completed**. Completed cards can be restored or deleted from the drawer.
 
 ### Changed
 - **Reset Confirmation:** Both **Reset** toolbar control and **Reset Starter Board** menu action now require confirmation. The prompt explains that cards and connections will be replaced and confirms the reset can be reversed immediately with **Undo**.
