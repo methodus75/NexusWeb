@@ -2,6 +2,17 @@
 
 All notable changes to **NexusWeb** are documented in this file.
 
+## [v1.04.1] - 2026-12-09
+### Fixed
+- **Starter Board Reset:** Resetting a board or Reference Walkthrough now replaces the canvas with the three-card starter template instead of stopping or showing no populated board.
+- **Reference Backup Compatibility:** Restoring **Back to My Board** now checks v1.04.1, v1.04, and v1.03.3 backup keys so existing boards remain recoverable after upgrades.
+
+### Changed
+- **Reset Confirmation:** Both **Reset** toolbar control and **Reset Starter Board** menu action now require confirmation. The prompt explains that cards and connections will be replaced and confirms the reset can be reversed immediately with **Undo**.
+- **Versioned Persistence:** Updated the app version to v1.04.1 and moved current board and reference-backup storage to v1.04.1 keys while retaining legacy key compatibility.
+
+---
+
 ## [v1.04] - 2026-12-09
 ### Added
 - **Card Dictation:** Added a clearly labelled **Dictate** microphone button to every card's notes area. Uses browser speech recognition to insert spoken text at the cursor and supports continuous dictation until stopped. Browser support and microphone permission are required.
@@ -15,7 +26,6 @@ All notable changes to **NexusWeb** are documented in this file.
 
 ### Changed
 - **Versioned Persistence:** Updated the page title and toolbar badge to v1.04 and moved board storage to `nexusweb_user_board_v1_04`, with compatibility for the v1.03.3 board storage key.
-- **Reset Behavior:** Resetting the board now exits Reference Walkthrough mode and reliably replaces the canvas with the three-card starter template. Toolbar and menu reset actions require confirmation and warn that cards and connections will be replaced; the change remains available through Undo.
 
 ---
 

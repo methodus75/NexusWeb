@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
-  <title>NexusWeb v1.04 — Visual Workflow & Task Canvas</title>
+  <title>NexusWeb v1.04.1 — Visual Workflow & Task Canvas</title>
   <style>
     /* ==========================================================================
        1. BASE STYLES & THEME VARIABLES
@@ -1040,7 +1040,7 @@
     </button>
     <div class="brand">
       <img class="brand-logo" src="Assets/NexusWeb_Banner_NoGlow.png" alt="NexusWeb" />
-      <span class="version-badge">v1.04</span>
+      <span class="version-badge">v1.04.1</span>
     </div>
     <button id="btn-add-node" class="primary">+ New Card</button>
     <button id="btn-undo" title="Undo last board change" disabled>↶ Undo</button>
@@ -1165,7 +1165,7 @@
   <div id="tutorial-backdrop" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
     <div class="tutorial-card">
       <div class="tutorial-header">
-        <h2 id="tutorial-title">NexusWeb v1.04 — Complete Guide</h2>
+        <h2 id="tutorial-title">NexusWeb v1.04.1 — Complete Guide</h2>
         <button id="btn-close-tutorial" aria-label="Close guide">✕</button>
       </div>
       <ul class="tutorial-list">
@@ -1191,10 +1191,12 @@
     /* ==========================================================================
        1. APPLICATION STATE, DYNAMIC WIDTH SIZING & TWO-STAGE BOARDS
        ========================================================================== */
-    const STORAGE_KEY = 'nexusweb_user_board_v1_04';
-    const LEGACY_STORAGE_KEY = 'nexusweb_user_board_v1_03_3';
-    const REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup_v1_04';
-    const LEGACY_REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup_v1_03_3';
+    const STORAGE_KEY = 'nexusweb_user_board_v1_04_1';
+    const LEGACY_STORAGE_KEY = 'nexusweb_user_board_v1_04';
+    const LEGACY_STORAGE_KEY_V1_03_3 = 'nexusweb_user_board_v1_03_3';
+    const REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup_v1_04_1';
+    const LEGACY_REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup_v1_04';
+    const LEGACY_REFERENCE_BACKUP_STORAGE_KEY_V1_03_3 = 'nexusweb_user_board_backup_v1_03_3';
 
     const MIN_CARD_WIDTH = 285;
     const MAX_INITIAL_CARD_WIDTH = 540;
@@ -1539,7 +1541,8 @@
 
     function readReferenceBoardBackup() {
       const raw = localStorage.getItem(REFERENCE_BACKUP_STORAGE_KEY)
-        || localStorage.getItem(LEGACY_REFERENCE_BACKUP_STORAGE_KEY);
+        || localStorage.getItem(LEGACY_REFERENCE_BACKUP_STORAGE_KEY)
+        || localStorage.getItem(LEGACY_REFERENCE_BACKUP_STORAGE_KEY_V1_03_3);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (
@@ -1612,7 +1615,9 @@
     function loadState() {
       try {
         const currentRaw = localStorage.getItem(STORAGE_KEY);
-        const raw = currentRaw || localStorage.getItem(LEGACY_STORAGE_KEY);
+        const raw = currentRaw
+          || localStorage.getItem(LEGACY_STORAGE_KEY)
+          || localStorage.getItem(LEGACY_STORAGE_KEY_V1_03_3);
         if (!raw) return buildWalkthroughBoard();
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.nodes)) {
