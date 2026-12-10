@@ -9,7 +9,7 @@ All notable changes to **NexusWeb** are documented in this file.
 
 ### Changed
 - **Reset Confirmation:** Both **Reset** toolbar control and **Reset Starter Board** menu action now require confirmation. The prompt explains that cards and connections will be replaced and confirms the reset can be reversed immediately with **Undo**.
-- **Versioned Persistence:** Updated the app version to v1.04.1 and moved current board and reference-backup storage to v1.04.1 keys while retaining legacy key compatibility.
+- **Backward-Compatible Persistence:** Added stable `nexusweb_user_board` and `nexusweb_user_board_backup` storage keys. Valid boards found under v1.04.1, v1.04, or v1.03.3 keys are migrated once to the stable keys, so future patch releases do not need to change the board storage location.
 
 ---
 

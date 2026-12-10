@@ -1191,12 +1191,18 @@
     /* ==========================================================================
        1. APPLICATION STATE, DYNAMIC WIDTH SIZING & TWO-STAGE BOARDS
        ========================================================================== */
-    const STORAGE_KEY = 'nexusweb_user_board_v1_04_1';
-    const LEGACY_STORAGE_KEY = 'nexusweb_user_board_v1_04';
-    const LEGACY_STORAGE_KEY_V1_03_3 = 'nexusweb_user_board_v1_03_3';
-    const REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup_v1_04_1';
-    const LEGACY_REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup_v1_04';
-    const LEGACY_REFERENCE_BACKUP_STORAGE_KEY_V1_03_3 = 'nexusweb_user_board_backup_v1_03_3';
+    const STORAGE_KEY = 'nexusweb_user_board';
+    const LEGACY_STORAGE_KEYS = [
+      'nexusweb_user_board_v1_04_1',
+      'nexusweb_user_board_v1_04',
+      'nexusweb_user_board_v1_03_3'
+    ];
+    const REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup';
+    const LEGACY_REFERENCE_BACKUP_STORAGE_KEYS = [
+      'nexusweb_user_board_backup_v1_04_1',
+      'nexusweb_user_board_backup_v1_04',
+      'nexusweb_user_board_backup_v1_03_3'
+    ];
 
     const MIN_CARD_WIDTH = 285;
     const MAX_INITIAL_CARD_WIDTH = 540;
@@ -1540,9 +1546,13 @@
     }
 
     function readReferenceBoardBackup() {
-      const raw = localStorage.getItem(REFERENCE_BACKUP_STORAGE_KEY)
-        || localStorage.getItem(LEGACY_REFERENCE_BACKUP_STORAGE_KEY)
-        || localStorage.getItem(LEGACY_REFERENCE_BACKUP_STORAGE_KEY_V1_03_3);
+      let raw = localStorage.getItem(REFERENCE_BACKUP_STORAGE_KEY);
+      if (!raw) {
+        for (const key of LEGACY_REFERENCE_BACKUP_STORAGE_KEYS) {
+          raw = localStorage.getItem(key);
+          if (raw) break;
+        }
+      }
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (
@@ -1552,6 +1562,13 @@
         !Array.isArray(parsed.connections)
       ) {
         throw new Error('The saved board backup is not valid.');
+      }
+      if (!localStorage.getItem(REFERENCE_BACKUP_STORAGE_KEY)) {
+        try {
+          localStorage.setItem(REFERENCE_BACKUP_STORAGE_KEY, raw);
+        } catch (error) {
+          console.error('Unable to migrate the reference-board backup.', error);
+        }
       }
       return parsed;
     }
@@ -1614,14 +1631,24 @@
 
     function loadState() {
       try {
-        const currentRaw = localStorage.getItem(STORAGE_KEY);
-        const raw = currentRaw
-          || localStorage.getItem(LEGACY_STORAGE_KEY)
-          || localStorage.getItem(LEGACY_STORAGE_KEY_V1_03_3);
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const key of LEGACY_STORAGE_KEYS) {
+            raw = localStorage.getItem(key);
+            if (raw) break;
+          }
+        }
         if (!raw) return buildWalkthroughBoard();
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.nodes)) {
           return buildWalkthroughBoard();
+        }
+        if (!localStorage.getItem(STORAGE_KEY)) {
+          try {
+            localStorage.setItem(STORAGE_KEY, raw);
+          } catch (error) {
+            console.error('Unable to migrate the saved board.', error);
+          }
         }
         parsed.isWalkthrough = Boolean(parsed.isWalkthrough);
         parsed.isReferenceWalkthrough = Boolean(parsed.isWalkthrough && parsed.isReferenceWalkthrough);
