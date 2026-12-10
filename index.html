@@ -1263,10 +1263,10 @@
          branches simultaneously to Card 3 ("Branch Idea A") and Card 4 ("Branch Idea B")
        - Card 3 & Card 4 converge into Card 5 ("Wrap Up") to show multi-input flow */
     function buildWalkthroughBoard() {
-      const c1Title = '1. Add a Card';
+      const c1Title = '1. Add & Dictate';
       const c2Title = '2. Connect Ideas';
-      const c3Title = '3. Edit Links';
-      const c4Title = '4. Track Tasks';
+      const c3Title = '3. Name Links';
+      const c4Title = '4. Finish & File';
       const c5Title = '5. Resize & Start';
 
       const nodes = [
@@ -1277,7 +1277,7 @@
             width: computeInitialCardWidth(c1Title),
             height: 185,
             title: c1Title,
-            content: 'Click "+ New Card" to add an idea. Drag a card to move it. Tap its title to rename it; your notes stay separate. Use Dictate to add speech to text in the notes area.',
+            content: 'Use "+ New Card" to add an idea. You can type notes or tap Dictate to speak them. Drag the card to move it, and tap its title to rename it.',
             color: '#38bdf8',
             pinned: false,
             completed: false,
@@ -1293,7 +1293,7 @@
             width: computeInitialCardWidth(c2Title),
             height: 195,
             title: c2Title,
-            content: 'Drag a blue dot to a card to connect. Drop on a dot to choose it, or elsewhere on the card to snap to the nearest dot. Hold 200ms, then drag to move it. Tap a dot for more options.',
+            content: 'Drag a blue dot onto another card to connect them. Tap a dot when you want to move, link, or remove it.',
             color: '#10b981',
             pinned: false,
             completed: false,
@@ -1310,7 +1310,7 @@
             width: computeInitialCardWidth(c3Title),
             height: 185,
             title: c3Title,
-            content: 'Drag a link label to move it; the line follows. Tap it to rename the link, flip its arrow, or unlink it.',
+            content: 'Drag the words on a line to move the link. Tap the words to change their name, reverse the arrow, or remove the link.',
             color: '#a855f7',
             pinned: false,
             completed: false,
@@ -1327,7 +1327,7 @@
             width: computeInitialCardWidth(c4Title),
             height: 185,
             title: c4Title,
-            content: 'Tap ✓ when a task is done and confirm filing. Find completed cards in ☰ Menu. Tap 📌 to keep an important card in place.',
+            content: 'Tap ✓ when a task is done and confirm. It moves to ☰ Menu → Completed. Tap 📌 to keep an important card from moving.',
             color: '#f59e0b',
             pinned: false,
             completed: false,
@@ -1344,7 +1344,7 @@
             width: computeInitialCardWidth(c5Title),
             height: 190,
             title: c5Title,
-            content: 'Pinch a card or drag its bottom-right corner to resize it; ↺ appears to reset its size. Undo reverses your last change. Choose "Let\'s Begin →" when you\'re ready.',
+            content: 'Pinch or drag a card’s bottom-right corner to resize it. Tap ↺ to return to the normal size. Undo steps back, and Let\'s Begin opens your own board.',
             color: '#f43f5e',
             pinned: false,
             completed: false,
@@ -1675,18 +1675,19 @@
           const defaultWalkthrough = buildWalkthroughBoard();
           const defaultNodes = new Map(defaultWalkthrough.nodes.map((node) => [node.id, node]));
           const previousTitles = new Map([
-            ['wt-1-start', '1. Start Here: Creating Cards'],
-            ['wt-2-anchors', '2. Anchor Ports & Multi-Linking'],
-            ['wt-3-lines', '3. Line Labels & Unlinking'],
-            ['wt-4-tasks', '4. To-Do Checkoff & Pinning'],
-            ['wt-5-finish', '5. Resize (↺), Undo & Begin']
+            ['wt-1-start', ['1. Start Here: Creating Cards', '1. Add a Card']],
+            ['wt-2-anchors', ['2. Anchor Ports & Multi-Linking', '2. Connect Ideas']],
+            ['wt-3-lines', ['3. Line Labels & Unlinking', '3. Edit Links']],
+            ['wt-4-tasks', ['4. To-Do Checkoff & Pinning', '4. Track Tasks']],
+            ['wt-5-finish', ['5. Resize (↺), Undo & Begin']]
           ]);
           const previousContent = new Map([
             [
               'wt-1-start',
               [
                 'Click "+ New Card" at the top to add cards anytime. Drag any card edge to move it, or tap the dark pill box above to edit a topic without touching your notes.',
-                'Click "+ New Card" at the top to add cards anytime. Drag any card edge to move it, or tap the dark pill box above to edit a topic without touching your notes. Use the Dictate button in the notes area to add speech to text.'
+                'Click "+ New Card" at the top to add cards anytime. Drag any card edge to move it, or tap the dark pill box above to edit a topic without touching your notes. Use the Dictate button in the notes area to add speech to text.',
+                'Click "+ New Card" to add an idea. Drag a card to move it. Tap its title to rename it; your notes stay separate. Use Dictate to add speech to text in the notes area.'
               ]
             ],
             [
@@ -1695,20 +1696,30 @@
                 'Drag a blue edge dot (●) onto another card to connect. Drop directly on an existing anchor to choose it, or drop elsewhere on the card to snap to the nearest one. Hold for about 200ms before dragging to reposition an anchor, or tap Move to arm immediate sliding. Tap a dot for Move, Link, or Delete; Link lets you choose a target card. Tap ⊕ to add an anchor in the most open spot along the edge.',
                 'Drag from a blue edge dot (●) and drop onto a specific anchor to choose it, or elsewhere on a card to snap to the nearest anchor. Notice how this single right anchor branches out to two cards at once! Tap ⊕ to add an anchor in the most open spot or hold for 200ms/Shift-drag to slide it.',
                 'Drag from a blue edge dot (●) and drop anywhere onto another card—it snaps to the nearest existing anchor. Notice how this single right anchor branches out to two cards at once! Tap ⊕ to add anchors or hold/Shift-drag to slide them.',
-                'Drag a blue dot to a card to connect. Drop on a dot to choose it, or elsewhere to snap to the nearest. Hold for 200ms, then drag to move it. Tap for options; use ⊕ to add a dot.'
+                'Drag a blue dot to a card to connect. Drop on a dot to choose it, or elsewhere to snap to the nearest. Hold for 200ms, then drag to move it. Tap for options; use ⊕ to add a dot.',
+                'Drag a blue dot to a card to connect. Drop on a dot to choose it, or elsewhere on the card to snap to the nearest dot. Hold 200ms, then drag to move it. Tap a dot for more options.'
               ]
             ],
             [
               'wt-3-lines',
-              ['Drag a connection pill (like "Branch Idea A") to move it; the curve bends to follow. Tap the pill to rename the relationship, flip its arrow direction, or Unlink.']
+              [
+                'Drag a connection pill (like "Branch Idea A") to move it; the curve bends to follow. Tap the pill to rename the relationship, flip its arrow direction, or Unlink.',
+                'Drag a link label to move it; the line follows. Tap it to rename the link, flip its arrow, or unlink it.'
+              ]
             ],
             [
               'wt-4-tasks',
-              ['Using NexusWeb as a task board? Tap ✓ and confirm filing to move completed cards into "☰ Menu". Tap 📌 to lock key cards in place so Declutter keeps them anchored.']
+              [
+                'Using NexusWeb as a task board? Tap ✓ and confirm filing to move completed cards into "☰ Menu". Tap 📌 to lock key cards in place so Declutter keeps them anchored.',
+                'Tap ✓ when a task is done and confirm filing. Find completed cards in ☰ Menu. Tap 📌 to keep an important card in place.'
+              ]
             ],
             [
               'wt-5-finish',
-              ['Pinch two fingers on a card (or drag its bottom-right corner) to resize, and tap ↺ to restore default size. Ready for your own board? Click "Let\'s Begin →" in the bottom corner!']
+              [
+                'Pinch two fingers on a card (or drag its bottom-right corner) to resize, and tap ↺ to restore default size. Ready for your own board? Click "Let\'s Begin →" in the bottom corner!',
+                'Pinch a card or drag its bottom-right corner to resize it; ↺ appears to reset its size. Undo reverses your last change. Choose "Let\'s Begin →" when you\'re ready.'
+              ]
             ]
           ]);
           const previousLayouts = [
@@ -1747,7 +1758,7 @@
           parsed.nodes.forEach((node) => {
             const defaultNode = defaultNodes.get(node.id);
             if (!defaultNode) return;
-            if (node.title === previousTitles.get(node.id)) {
+            if ((previousTitles.get(node.id) || []).includes(node.title)) {
               node.title = defaultNode.title;
             }
             const oldContent = previousContent.get(node.id) || [];
