@@ -11,6 +11,9 @@ All notable changes to **NexusWeb** are documented in this file.
 ### Changed
 - **Reference Walkthrough Export:** Exporting while viewing a reference walkthrough exports the stashed active board rather than the tutorial, preventing accidental export of walkthrough data.
 - **Stable Persistence:** Board and reference backups continue to use `nexusweb_user_board` and `nexusweb_user_board_backup`; only the pre-import safety backup adds a new storage key.
+- **Board Tools Discoverability:** Moved Board Tools to the top of the menu drawer, above the Completed cards section, with the board save/load actions shown first.
+- **Plain-Speak Board Transfer:** Replaced technical export/import wording with everyday language explaining how to save, back up, move, or load a board file.
+- **Collapsible Board Tools:** Made the Board Tools section collapsible and expanded it by default to keep its actions immediately visible.
 
 ---
 

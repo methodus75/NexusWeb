@@ -19,31 +19,20 @@
 
 ## Section 1 - Active Spec (Northstar -> Forge)
 
-- **Target Version:** v1.05
+- **Target Version:** v1.05 (UI Polish Pass)
 - **Status:** Ready for Review
-- **Goal:** Provide portable JSON export and import for NexusWeb boards so users can back up their workspace and transfer it between PC and mobile devices without changing the project's static, zero-dependency, no-backend architecture.
+- **Goal:** Improve menu discoverability and replace technical JSON jargon with friendly, plain-speak copy so everyday users can easily find and understand board backup and transfer tools.
 
 ### Requirements
 
-1. [x] Add NexusWeb board metadata:
-   - `app`: `"NexusWeb"`
-   - `schemaVersion`: `1`
-   - `exportedAt`: ISO timestamp for exports
-   - `updatedAt`: ISO timestamp whenever the board is saved
-2. [x] Keep the stable board key `nexusweb_user_board` compatible with existing v1.04.1 boards without data loss.
-3. [x] Keep the stable reference backup key `nexusweb_user_board_backup` unchanged.
-4. [x] Add an **Export Board** button under `☰ Menu -> Board Tools`.
-5. [x] Export cards, notes, completed cards, anchors, connections, custom connection-label positions, pinned states, and camera position.
-6. [x] Name downloads `nexusweb-board-YYYY-MM-DD.json` and format the JSON as human-readable.
-7. [x] When exporting from reference walkthrough mode, export the stashed real board rather than the tutorial.
-8. [x] Add an **Import Board** file picker under `☰ Menu -> Board Tools` with `.json` / JSON support.
-9. [x] Validate JSON structure and leave the current board untouched when validation fails.
-10. [x] Ask for confirmation before replacing the current board.
-11. [x] Save the replaced board under `nexusweb_user_board_pre_import_backup` before applying a valid import.
-12. [x] Push an undo checkpoint before replacing state so Undo works immediately after import.
-13. [x] Exit walkthrough and reference-walkthrough modes cleanly before activating an imported board.
-14. [x] Bump the visible badge and page title to v1.05.
-15. [x] Update `README.md` and `CHANGELOG.md` for v1.05.
+1. [x] Move the Board Tools section to the top of the menu drawer, above Completed cards.
+2. [x] Place save/load board actions first so they are visible immediately when opening the menu.
+3. [x] Change the tool heading to **Move or Back Up Your Board**.
+4. [x] Use plain-speak helper text: “Save your board as a file to back it up or move it between your PC and phone, or load a saved board file here.”
+5. [x] Keep all v1.05 export/import logic, validation, pre-import backup key, and download naming unchanged.
+6. [x] Align the README wording with the friendlier UI copy.
+7. [x] Keep the version at v1.05; do not bump to v1.06.
+8. [x] Make Board Tools collapsible while leaving it expanded by default.
 
 ### Out of Scope
 
@@ -61,18 +50,15 @@
 
 - **Build Status & Version:** v1.05 implemented; Ready for Review
 - **What Changed:**
-  - **`index.html`:** Added board metadata, JSON export/import controls, reference walkthrough export handling, import validation and confirmation, a pre-import safety backup, and post-import undo checkpointing. Updated visible version text to v1.05.
-  - **`README.md`:** Documented board export/import, cross-device transfer, safety backup behavior, and the stable local-storage model.
-  - **`CHANGELOG.md`:** Added `[v1.05] - 2026-12-13` with export/import and metadata details.
+  - **`index.html`:** Moved Board Tools above Completed in one scrollable drawer; placed export/import first; made Board Tools collapsible and expanded by default; replaced technical transfer wording with plain-speak. Existing v1.05 transfer behavior and version are unchanged.
+  - **`README.md`:** Matched the UI's friendly explanation of saving, backing up, moving, and loading board files.
+  - **`CHANGELOG.md`:** Documented the v1.05 discoverability and copy polish without creating a new version.
 - **Verification / Edge Cases Checked:**
-  - Repository is clean before the v1.05 changes apart from the expected source/documentation updates.
-  - Existing stable and legacy local-storage keys remain in place.
-  - Reference-walkthrough export resolves the stashed active board.
-  - Invalid imports are blocked before state replacement.
-  - Valid imports require confirmation and create a pre-import safety backup.
-  - Imported boards are normalized to NexusWeb schema 1 and exit walkthrough mode.
-  - The updated page served successfully over a local static server and both export/import controls were present.
+  - Board Tools is structurally rendered before Completed and export/import actions are first within Board Tools.
+  - Board Tools uses native `<details>` disclosure behavior and starts expanded.
+  - Existing export/import handlers, local-storage keys, safety backup, and file naming remain unchanged.
+  - Version remains v1.05.
+  - Diff whitespace checks pass; the v1.05 page loaded in a browser and the drawer was opened to verify the Board Tools-first ordering and visible save/load controls.
 - **Questions / Blockers / Watchouts for Ryan & Northstar:**
+  - Confirm the menu's continuous Board Tools-first layout is preferred over the former tabbed layout.
   - Browser-level file download/upload behavior should receive a real desktop/mobile interaction test.
-  - Local browser storage, file-picker behavior, and Web Speech support vary by browser.
-  - Pre-import safety recovery has not yet been exercised in an automated test environment.

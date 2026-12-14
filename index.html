@@ -355,43 +355,65 @@
       font-weight: 600;
     }
 
-    .drawer-tabs {
-      display: flex;
-      margin-top: 8px;
-      border-top: 1px solid var(--border-subtle);
-      border-bottom: 1px solid var(--border-subtle);
-      background: rgba(15, 23, 42, 0.35);
-    }
-
-    .drawer-tab {
-      flex: 1;
-      border: none;
-      border-radius: 0;
-      background: transparent;
-      padding: 10px 12px;
-      font-size: 0.82rem;
-      color: var(--text-secondary);
-      border-bottom: 2px solid transparent;
-      justify-content: center;
-    }
-
-    .drawer-tab.active {
-      color: var(--accent-blue);
-      border-bottom-color: var(--accent-blue);
-      background: rgba(56, 189, 248, 0.06);
-    }
-
-    .drawer-panel {
-      display: none;
+    .drawer-content {
       flex: 1;
       overflow-y: auto;
       padding: 14px;
-      flex-direction: column;
-      gap: 12px;
     }
 
-    .drawer-panel.active {
+    .drawer-section + .drawer-section {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .drawer-section-title {
+      margin: 0 0 10px;
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .drawer-section-toggle {
       display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .drawer-section-toggle::-webkit-details-marker {
+      display: none;
+    }
+
+    .drawer-section-toggle:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 4px;
+      border-radius: 3px;
+    }
+
+    .drawer-section-toggle .drawer-section-title {
+      margin: 0;
+    }
+
+    .drawer-section[open] > .drawer-section-toggle {
+      margin-bottom: 10px;
+    }
+
+    .drawer-toggle-icon {
+      color: var(--text-secondary);
+      transition: transform 0.15s ease;
+    }
+
+    .drawer-section:not([open]) .drawer-toggle-icon {
+      transform: rotate(-90deg);
+    }
+
+    .drawer-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     .completed-item {
@@ -1098,38 +1120,43 @@
       <button id="btn-help" class="primary">? Guide & Icons</button>
     </div>
 
-    <div class="drawer-tabs">
-      <button class="drawer-tab active" data-tab="completed">Completed (<span id="tab-completed-count">0</span>)</button>
-      <button class="drawer-tab" data-tab="tools">Board Tools</button>
-    </div>
-
-    <div id="panel-completed" class="drawer-panel active"></div>
-
-    <div id="panel-tools" class="drawer-panel">
-      <div class="tool-card">
-        <h3>Replay the Quick Tour</h3>
-        <p>Review the five-step tour of cards, links, and task tools. Your board stays saved while you explore.</p>
-        <button id="btn-replay-walkthrough">Load Walkthrough Board</button>
-      </div>
-      <div class="tool-card">
-        <h3>Auto-Arrange Board</h3>
-        <p>Gently separates overlapping cards while keeping pinned (📌) cards locked in place.</p>
-        <button id="btn-auto-arrange">Declutter Overlapping Cards</button>
-      </div>
-      <div class="tool-card">
-        <h3>Export / Import Board</h3>
-        <p>Download a portable JSON backup, or restore a NexusWeb board shared from another PC or mobile device.</p>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button id="btn-export-board" class="primary">Export Board</button>
-          <button id="btn-import-board">Import Board</button>
+    <div class="drawer-content">
+      <details class="drawer-section" open>
+        <summary class="drawer-section-toggle">
+          <span class="drawer-section-title">Board Tools</span>
+          <span class="drawer-toggle-icon" aria-hidden="true">⌄</span>
+        </summary>
+        <div id="panel-tools" class="drawer-panel">
+          <div class="tool-card">
+            <h3>Move or Back Up Your Board</h3>
+            <p>Save your board as a file to back it up or move it between your PC and phone, or load a saved board file here.</p>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="btn-export-board" class="primary">Export Board</button>
+              <button id="btn-import-board">Import Board</button>
+            </div>
+            <input id="board-import-file" type="file" accept=".json,application/json" style="display:none;" />
+          </div>
+          <div class="tool-card">
+            <h3>Replay the Quick Tour</h3>
+            <p>Review the five-step tour of cards, links, and task tools. Your board stays saved while you explore.</p>
+            <button id="btn-replay-walkthrough">Load Walkthrough Board</button>
+          </div>
+          <div class="tool-card">
+            <h3>Auto-Arrange Board</h3>
+            <p>Gently separates overlapping cards while keeping pinned (📌) cards locked in place.</p>
+            <button id="btn-auto-arrange">Declutter Overlapping Cards</button>
+          </div>
+          <div class="tool-card">
+            <h3>Reset to Starter Template</h3>
+            <p>Clears the current board and loads a clean 3-card workspace ready for your own project.</p>
+            <button id="btn-drawer-reset" class="danger">Reset Starter Board</button>
+          </div>
         </div>
-        <input id="board-import-file" type="file" accept=".json,application/json" style="display:none;" />
-      </div>
-      <div class="tool-card">
-        <h3>Reset to Starter Template</h3>
-        <p>Clears the current board and loads a clean 3-card workspace ready for your own project.</p>
-        <button id="btn-drawer-reset" class="danger">Reset Starter Board</button>
-      </div>
+      </details>
+      <section class="drawer-section" aria-labelledby="completed-heading">
+        <h3 id="completed-heading" class="drawer-section-title">Completed (<span id="tab-completed-count">0</span>)</h3>
+        <div id="panel-completed" class="drawer-panel"></div>
+      </section>
     </div>
   </aside>
 
@@ -2086,27 +2113,17 @@
       });
     }
 
-    function openDrawer(tabName = 'completed') {
+    function openDrawer() {
       closeQuickHelp();
       closeConnPopover();
       updateCompletedDrawer();
       sideDrawer.classList.add('open');
       drawerBackdrop.classList.add('open');
-      switchDrawerTab(tabName);
     }
 
     function closeDrawer() {
       sideDrawer.classList.remove('open');
       drawerBackdrop.classList.remove('open');
-    }
-
-    function switchDrawerTab(tabName) {
-      document.querySelectorAll('.drawer-tab').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.tab === tabName);
-      });
-      document.querySelectorAll('.drawer-panel').forEach((panel) => {
-        panel.classList.toggle('active', panel.id === `panel-${tabName}`);
-      });
     }
 
     function toggleQuickHelp() {
@@ -3689,13 +3706,9 @@
     document.getElementById('btn-open-full-guide').addEventListener('click', openTutorial);
 
     // Slide-Over Drawer Listeners
-    document.getElementById('btn-open-drawer').addEventListener('click', () => openDrawer('completed'));
+    document.getElementById('btn-open-drawer').addEventListener('click', openDrawer);
     document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
     drawerBackdrop.addEventListener('click', closeDrawer);
-
-    document.querySelectorAll('.drawer-tab').forEach((tabBtn) => {
-      tabBtn.addEventListener('click', () => switchDrawerTab(tabBtn.dataset.tab));
-    });
 
     document.getElementById('btn-replay-walkthrough').addEventListener('click', loadWalkthroughTemplate);
     document.getElementById('btn-auto-arrange').addEventListener('click', resolveOverlaps);
