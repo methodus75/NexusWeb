@@ -2,6 +2,18 @@
 
 All notable changes to **NexusWeb** are documented in this file.
 
+## [v1.05] - 2026-12-13
+### Added
+- **Portable Board Export:** Added **☰ Menu → Board Tools → Export Board**, which downloads the complete active board as a human-readable `nexusweb-board-YYYY-MM-DD.json` file. Exports preserve cards and notes, completed cards, anchors, connections, custom connection-label positions, pinned states, and camera position.
+- **Safe Board Import:** Added **Import Board** with a standard mobile/desktop JSON file picker. Imports validate the NexusWeb board structure, ask before replacement, automatically save the replaced board under `nexusweb_user_board_pre_import_backup`, create an immediate undo checkpoint, and exit walkthrough/reference mode before activating the imported board.
+- **Exported Board Metadata:** Saved and exported boards now include `app: "NexusWeb"`, `schemaVersion: 1`, `exportedAt` (exports), and `updatedAt` while retaining compatibility with existing v1.04.1 board data.
+
+### Changed
+- **Reference Walkthrough Export:** Exporting while viewing a reference walkthrough exports the stashed active board rather than the tutorial, preventing accidental export of walkthrough data.
+- **Stable Persistence:** Board and reference backups continue to use `nexusweb_user_board` and `nexusweb_user_board_backup`; only the pre-import safety backup adds a new storage key.
+
+---
+
 ## [v1.04.1] - 2026-12-09
 ### Fixed
 - **Starter Board Reset:** Resetting a board or Reference Walkthrough now replaces the canvas with the three-card starter template instead of stopping or showing no populated board.

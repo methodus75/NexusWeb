@@ -9,6 +9,7 @@ NexusWeb is a mobile-friendly visual workspace for turning freeform ideas into c
 - **Show relationships:** Connect cards to map sequences, branches, and converging ideas. Use **⊕** to add an anchor in the most open spot along a card edge. Drag an anchor onto another card to connect; drop directly on an existing anchor to choose it, or drop elsewhere on the card to snap to the nearest anchor. Hold an anchor for about 200ms before dragging to reposition it, or use **Shift+drag**. Tap an anchor for **Move**, **Link**, and **Delete** actions; Move arms immediate sliding, Link lets you choose a target card, and Delete confirms before removing the anchor and any attached links. Drag a connection label pill to move it and reshape the curve between its cards.
 - **Plan and track work:** Confirm completion with **✓** to file cards out of the main canvas. Review, restore, or delete them in **☰ Menu → Completed**. Pin important cards in place.
 - **Shape your workspace:** Move and resize cards, zoom and pan around the board, and declutter overlapping cards when needed.
+- **Back up and transfer boards:** Use **☰ Menu → Board Tools → Export Board** to download a portable `.json` board file. Use **Import Board** to restore or move that board between PC and mobile. NexusWeb asks for confirmation before replacing the current board and keeps a pre-import safety copy in local browser storage.
 - **Get started with guidance:** Follow a concise, step-by-step walkthrough to learn cards, connections, and task tools, then switch to a clean starter board. On typical desktop screens, the initial view frames all five walkthrough cards in a branching-and-converging layout. Replaying it from an existing board opens a reference copy that you can leave with **Back to My Board**. An in-app guide explains the controls.
 - **Work across devices and input types:** Use mouse and keyboard on desktop or touch gestures on mobile.
 
@@ -21,5 +22,7 @@ Use **New Card** to add an idea or task. Drag cards to arrange them, connect the
 ## Your Board Data
 
 NexusWeb saves the board in the browser's local storage on the device where you use it. The board does not automatically sync between browsers or devices. Clearing the browser's site data may remove the saved board.
+
+Use **Export Board** for a human-readable JSON backup or to transfer a board to another PC or mobile device. Use **Import Board** to load that file; NexusWeb validates the file, asks for confirmation, saves the replaced board under `nexusweb_user_board_pre_import_backup`, exits walkthrough mode if needed, and makes an undo checkpoint before applying the import.
 
 See [CHANGELOG.md](./CHANGELOG.md) for the project's release history.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
-  <title>NexusWeb v1.04.1 — Visual Workflow & Task Canvas</title>
+  <title>NexusWeb v1.05 — Visual Workflow & Task Canvas</title>
   <style>
     /* ==========================================================================
        1. BASE STYLES & THEME VARIABLES
@@ -1040,7 +1040,7 @@
     </button>
     <div class="brand">
       <img class="brand-logo" src="Assets/NexusWeb_Banner_NoGlow.png" alt="NexusWeb" />
-      <span class="version-badge">v1.04.1</span>
+      <span class="version-badge">v1.05</span>
     </div>
     <button id="btn-add-node" class="primary">+ New Card</button>
     <button id="btn-undo" title="Undo last board change" disabled>↶ Undo</button>
@@ -1117,6 +1117,15 @@
         <button id="btn-auto-arrange">Declutter Overlapping Cards</button>
       </div>
       <div class="tool-card">
+        <h3>Export / Import Board</h3>
+        <p>Download a portable JSON backup, or restore a NexusWeb board shared from another PC or mobile device.</p>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button id="btn-export-board" class="primary">Export Board</button>
+          <button id="btn-import-board">Import Board</button>
+        </div>
+        <input id="board-import-file" type="file" accept=".json,application/json" style="display:none;" />
+      </div>
+      <div class="tool-card">
         <h3>Reset to Starter Template</h3>
         <p>Clears the current board and loads a clean 3-card workspace ready for your own project.</p>
         <button id="btn-drawer-reset" class="danger">Reset Starter Board</button>
@@ -1165,7 +1174,7 @@
   <div id="tutorial-backdrop" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
     <div class="tutorial-card">
       <div class="tutorial-header">
-        <h2 id="tutorial-title">NexusWeb v1.04.1 — Complete Guide</h2>
+        <h2 id="tutorial-title">NexusWeb v1.05 — Complete Guide</h2>
         <button id="btn-close-tutorial" aria-label="Close guide">✕</button>
       </div>
       <ul class="tutorial-list">
@@ -1198,6 +1207,7 @@
       'nexusweb_user_board_v1_03_3'
     ];
     const REFERENCE_BACKUP_STORAGE_KEY = 'nexusweb_user_board_backup';
+    const PRE_IMPORT_BACKUP_STORAGE_KEY = 'nexusweb_user_board_pre_import_backup';
     const LEGACY_REFERENCE_BACKUP_STORAGE_KEYS = [
       'nexusweb_user_board_backup_v1_04_1',
       'nexusweb_user_board_backup_v1_04',
@@ -1772,6 +1782,9 @@
           });
         }
         parsed.connections = Array.isArray(parsed.connections) ? parsed.connections : [];
+        parsed.app = parsed.app || 'NexusWeb';
+        parsed.schemaVersion = Number.isFinite(parsed.schemaVersion) ? parsed.schemaVersion : 1;
+        parsed.updatedAt = typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString();
         return parsed;
       } catch (err) {
         return buildWalkthroughBoard();
@@ -1780,6 +1793,9 @@
 
     function saveState(message = 'Saved locally to your browser') {
       try {
+        state.app = 'NexusWeb';
+        state.schemaVersion = 1;
+        state.updatedAt = new Date().toISOString();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         statusPill.textContent = message;
       } catch (err) {
@@ -1787,6 +1803,178 @@
       }
       updateCompletedDrawer();
       syncWalkthroughBanner();
+    }
+
+    function buildExportBoard(sourceState) {
+      const board = structuredClone(sourceState);
+      board.app = 'NexusWeb';
+      board.schemaVersion = 1;
+      board.exportedAt = new Date().toISOString();
+      board.updatedAt = typeof board.updatedAt === 'string'
+        ? board.updatedAt
+        : new Date().toISOString();
+      board.isReferenceWalkthrough = false;
+      board.isWalkthrough = Boolean(board.isWalkthrough);
+      return board;
+    }
+
+    function getBoardExportSource() {
+      if (!state.isReferenceWalkthrough) return state;
+
+      if (referenceBoardBackup) return referenceBoardBackup;
+      try {
+        return readReferenceBoardBackup();
+      } catch (error) {
+        console.error('Unable to read the stashed board for export.', error);
+        return null;
+      }
+    }
+
+    function exportBoard() {
+      const source = getBoardExportSource();
+      if (!source) {
+        alert('The original board could not be found. Return to “My Board” before exporting.');
+        return;
+      }
+
+      const exportObject = buildExportBoard(source);
+      const json = JSON.stringify(exportObject, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const date = new Date().toISOString().slice(0, 10);
+
+      link.href = url;
+      link.download = `nexusweb-board-${date}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+
+      statusPill.textContent = state.isReferenceWalkthrough
+        ? 'Exported your stashed active board'
+        : 'Board exported as JSON';
+    }
+
+    function validateImportedBoard(parsed) {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('The file does not contain a NexusWeb board object.');
+      }
+      if (!Array.isArray(parsed.nodes) || !Array.isArray(parsed.connections)) {
+        throw new Error('The file must contain both “nodes” and “connections” arrays.');
+      }
+      if (parsed.app && parsed.app !== 'NexusWeb') {
+        throw new Error('The file is not a NexusWeb board.');
+      }
+      if (parsed.schemaVersion !== undefined &&
+          (!Number.isInteger(parsed.schemaVersion) || parsed.schemaVersion > 1)) {
+        throw new Error('This board uses an unsupported NexusWeb schema version.');
+      }
+      if (!parsed.nodes.every((node) => node && typeof node === 'object' && !Array.isArray(node))) {
+        throw new Error('The file contains an invalid card.');
+      }
+      if (!parsed.connections.every((conn) => conn && typeof conn === 'object' && !Array.isArray(conn))) {
+        throw new Error('The file contains an invalid connection.');
+      }
+      if (parsed.camera && (
+        typeof parsed.camera !== 'object' ||
+        !Number.isFinite(parsed.camera.x) ||
+        !Number.isFinite(parsed.camera.y) ||
+        !Number.isFinite(parsed.camera.scale)
+      )) {
+        throw new Error('The file contains an invalid camera position.');
+      }
+      return true;
+    }
+
+    function normalizeImportedBoard(parsed) {
+      const imported = structuredClone(parsed);
+      imported.app = 'NexusWeb';
+      imported.schemaVersion = 1;
+      imported.isWalkthrough = false;
+      imported.isReferenceWalkthrough = false;
+      imported.camera = imported.camera || { x: 60, y: 95, scale: 1 };
+      imported.nodes = imported.nodes.map((node, index) => {
+        const normalized = structuredClone(node);
+        const id = typeof normalized.id === 'string' && normalized.id
+          ? normalized.id
+          : `imported-node-${index + 1}-${Date.now()}`;
+        const titleWidth = computeInitialCardWidth(normalized.title);
+        normalized.id = id;
+        normalized.manuallyResized = Boolean(normalized.manuallyResized);
+        normalized.baseWidth = normalized.manuallyResized
+          ? (normalized.baseWidth || normalized.width || titleWidth)
+          : titleWidth;
+        normalized.width = normalized.manuallyResized
+          ? (normalized.width || normalized.baseWidth)
+          : titleWidth;
+        normalized.height = normalized.height || DEFAULT_CARD_HEIGHT;
+        normalized.title = typeof normalized.title === 'string' ? normalized.title : '';
+        normalized.content = typeof normalized.content === 'string' ? normalized.content : '';
+        normalized.color = typeof normalized.color === 'string' ? normalized.color : TAG_COLORS[index % TAG_COLORS.length];
+        normalized.pinned = Boolean(normalized.pinned);
+        normalized.completed = Boolean(normalized.completed);
+        normalized.isNew = Boolean(normalized.isNew);
+        normalized.x = Number.isFinite(normalized.x) ? normalized.x : 40 + index * 220;
+        normalized.y = Number.isFinite(normalized.y) ? normalized.y : 130 + (index % 3) * 210;
+        if (!Array.isArray(normalized.anchors) || normalized.anchors.length === 0) {
+          normalized.anchors = [{ id: `anc-${id}-1`, edge: 'right', t: 0.5 }];
+        }
+        return normalized;
+      });
+      imported.connections = imported.connections.map((connection) => structuredClone(connection));
+      imported.updatedAt = new Date().toISOString();
+      return imported;
+    }
+
+    function importBoardFile(file) {
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        let parsed;
+        try {
+          parsed = JSON.parse(String(reader.result));
+          validateImportedBoard(parsed);
+        } catch (error) {
+          const message = error instanceof SyntaxError
+            ? 'The selected file is not valid JSON.'
+            : error.message;
+          statusPill.textContent = 'Import failed: Invalid NexusWeb board';
+          alert(`Import failed: ${message}\n\nYour current board was not changed.`);
+          return;
+        }
+
+        if (!confirm('Import this board?\n\nThis replaces the current board on this device. A safety backup of the board currently on this device will be saved automatically. You can undo the import immediately afterward.')) {
+          statusPill.textContent = 'Board import cancelled';
+          return;
+        }
+
+        const replacedBoard = buildExportBoard(state);
+        try {
+          localStorage.setItem(PRE_IMPORT_BACKUP_STORAGE_KEY, JSON.stringify(replacedBoard));
+        } catch (error) {
+          console.error('Unable to save the pre-import board backup.', error);
+          alert('Import cancelled: NexusWeb could not save the safety backup in localStorage. The current board was not changed.');
+          statusPill.textContent = 'Import cancelled: Safety backup failed';
+          return;
+        }
+
+        recordUndoCheckpoint();
+        setSelectedAnchor(null);
+        state = normalizeImportedBoard(parsed);
+        closeDrawer();
+        closeConnPopover();
+        closeQuickHelp();
+        applyCameraTransform();
+        renderBoard();
+        saveState('Imported board; safety backup saved');
+      };
+      reader.onerror = () => {
+        statusPill.textContent = 'Import failed: Could not read file';
+        alert('Import failed: NexusWeb could not read the selected file. Your current board was not changed.');
+      };
+      reader.readAsText(file);
     }
 
     function transitionToStarterTemplate(confirmFirst = false) {
@@ -3511,6 +3699,15 @@
 
     document.getElementById('btn-replay-walkthrough').addEventListener('click', loadWalkthroughTemplate);
     document.getElementById('btn-auto-arrange').addEventListener('click', resolveOverlaps);
+    document.getElementById('btn-export-board').addEventListener('click', exportBoard);
+    document.getElementById('btn-import-board').addEventListener('click', () => {
+      document.getElementById('board-import-file').click();
+    });
+    document.getElementById('board-import-file').addEventListener('change', (event) => {
+      const file = event.target.files && event.target.files[0];
+      importBoardFile(file);
+      event.target.value = '';
+    });
     document.getElementById('btn-reset-default').addEventListener('click', () => transitionToStarterTemplate(true));
     document.getElementById('btn-drawer-reset').addEventListener('click', () => transitionToStarterTemplate(true));
 
