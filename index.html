@@ -1205,7 +1205,7 @@
         <button id="btn-close-tutorial" aria-label="Close guide">✕</button>
       </div>
       <ul class="tutorial-list">
-        <li><strong>Canvas & Cards:</strong> Drag empty space to pan; pinch or scroll to zoom. Drag any unlocked card by its header or edge to move. Tap the recessed <strong>pill box</strong> to edit its title without altering your notes below.</li>
+        <li><strong>Canvas & Cards:</strong> Drag empty space to pan; pinch or scroll to zoom. Drag an unlocked card from any non-control area to move it. On touchscreens, a quick swipe over notes moves the card; tap notes to edit or long-press to select text. Buttons, anchors, and resize controls keep their own actions. Tap the recessed <strong>pill box</strong> to edit the title.</li>
         <li><strong>Multi-Link Anchor Ports (● & ⊕):</strong> Drag a blue edge dot onto another card to connect. Drop directly on an existing anchor to connect to that point; drop elsewhere on the card to snap to the nearest anchor. To reposition an anchor, hold for about 200ms before dragging or use <strong>Shift+drag</strong>; tapping <strong>Move</strong> arms immediate sliding. Tap a dot for <strong>Move</strong>, <strong>Link</strong>, or <strong>Delete</strong>; Link lets you pick a target card or drag to connect. Delete always asks for confirmation and removes attached links too. Tap <strong>⊕</strong> to add an anchor in the most open spot along the card edge.</li>
         <li><strong>Edit or Move Connections (•••):</strong> Drag a label pill to move it; the connector curve follows the pill between its cards. Tap the pill to rename the relationship, flip its arrow direction, or <strong>Unlink</strong>.</li>
         <li><strong>To-Do Checkoff (✓) & Menu (☰):</strong> Tap <strong>✓</strong> and confirm to file a card as completed. It leaves the main canvas and appears in <strong>☰ Menu → Completed</strong>, where it can be restored or deleted.</li>
@@ -1722,8 +1722,8 @@
             [
               'wt-1-start',
               [
-                'Click "+ New Card" at the top to add cards anytime. Drag any card edge to move it, or tap the dark pill box above to edit a topic without touching your notes.',
-                'Click "+ New Card" at the top to add cards anytime. Drag any card edge to move it, or tap the dark pill box above to edit a topic without touching your notes. Use the Dictate button in the notes area to add speech to text.',
+                'Click "+ New Card" at the top to add cards anytime. Drag a card to move it, or tap the dark pill box above to edit a topic without touching your notes.',
+                'Click "+ New Card" at the top to add cards anytime. Drag a card to move it, or tap the dark pill box above to edit a topic without touching your notes. Use the Dictate button in the notes area to add speech to text.',
                 'Click "+ New Card" to add an idea. Drag a card to move it. Tap its title to rename it; your notes stay separate. Use Dictate to add speech to text in the notes area.'
               ]
             ],
@@ -3008,15 +3008,19 @@
         let dragStart = null;
         let origPos = null;
         let cardMoved = false;
+        let dragFromNotes = false;
+        let notesTextareaForDrag = null;
+        let notesDragStartedAt = 0;
         let cardPinchStartDist = null;
         let cardPinchStartSize = null;
         let cardPinchResized = false;
 
         card.addEventListener('pointerdown', (e) => {
+          const notesTextarea = e.target.closest('.node-content');
           if (
             e.target.closest('button') ||
             e.target.closest('input') ||
-            e.target.closest('textarea') ||
+            (notesTextarea && e.pointerType !== 'touch') ||
             e.target.closest('.resize-handle') ||
             e.target.closest('.node-tag') ||
             e.target.closest('.anchor-port')
@@ -3028,14 +3032,20 @@
           closeConnPopover();
           closeQuickHelp();
           cardPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          card.setPointerCapture(e.pointerId);
+          if (!notesTextarea) card.setPointerCapture(e.pointerId);
 
           if (cardPointers.size === 1 && !node.pinned) {
             dragStart = { x: e.clientX, y: e.clientY };
             origPos = { x: node.x, y: node.y };
             cardMoved = false;
+            dragFromNotes = Boolean(notesTextarea);
+            notesTextareaForDrag = notesTextarea;
+            notesDragStartedAt = performance.now();
           } else if (cardPointers.size === 2) {
             dragStart = null;
+            dragFromNotes = false;
+            notesTextareaForDrag = null;
+            notesDragStartedAt = 0;
             cardPinchResized = false;
             const pts = Array.from(cardPointers.values());
             cardPinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -3069,9 +3079,29 @@
           } else if (cardPointers.size === 1 && dragStart && origPos && !node.pinned) {
             const dx = (e.clientX - dragStart.x) / state.camera.scale;
             const dy = (e.clientY - dragStart.y) / state.camera.scale;
-            if (!cardMoved && (Math.abs(dx) > 1 || Math.abs(dy) > 1)) {
+            if (dragFromNotes) {
+              const screenDistance = Math.hypot(
+                e.clientX - dragStart.x,
+                e.clientY - dragStart.y
+              );
+              if (
+                screenDistance < 10 ||
+                performance.now() - notesDragStartedAt > 400 ||
+                notesTextareaForDrag.selectionStart !== notesTextareaForDrag.selectionEnd
+              ) {
+                return;
+              }
+            }
+            if (
+              !cardMoved &&
+              (dragFromNotes || Math.abs(dx) > 1 || Math.abs(dy) > 1)
+            ) {
               recordUndoCheckpoint();
               cardMoved = true;
+              if (dragFromNotes) {
+                card.setPointerCapture(e.pointerId);
+                e.preventDefault();
+              }
             }
             node.x = Math.round(origPos.x + dx);
             node.y = Math.round(origPos.y + dy);
@@ -3096,6 +3126,9 @@
           } else if (dragStart && cardPointers.size === 0) {
             dragStart = null;
             origPos = null;
+            dragFromNotes = false;
+            notesTextareaForDrag = null;
+            notesDragStartedAt = 0;
             if (cardMoved) {
               saveState();
             }

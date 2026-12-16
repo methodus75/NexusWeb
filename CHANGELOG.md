@@ -14,6 +14,7 @@ All notable changes to **NexusWeb** are documented in this file.
 - **Board Tools Discoverability:** Moved Board Tools to the top of the menu drawer, above the Completed cards section, with the board save/load actions shown first.
 - **Plain-Speak Board Transfer:** Replaced technical export/import wording with everyday language explaining how to save, back up, move, or load a board file.
 - **Collapsible Board Tools:** Made the Board Tools section collapsible and expanded it by default to keep its actions immediately visible.
+- **Mobile Card Dragging:** Enabled quick touch-dragging from card notes while preserving tap-to-edit and long-press text selection; card controls retain their existing actions.
 
 ---
 

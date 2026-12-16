@@ -19,46 +19,35 @@
 
 ## Section 1 - Active Spec (Northstar -> Forge)
 
-- **Target Version:** v1.05 (UI Polish Pass)
-- **Status:** Ready for Review
-- **Goal:** Improve menu discoverability and replace technical JSON jargon with friendly, plain-speak copy so everyday users can easily find and understand board backup and transfer tools.
+- **Target Version:** v1.05 (Mobile Card Drag Tweak)
+- **Status:** Ready for Forge
+- **Goal:** Make grabbing and dragging cards feel easier and more forgiving on mobile touchscreens without needing to zoom in, while keeping text editing, buttons, anchors, resizing, and board panning working smoothly.
 
 ### Requirements
 
-1. [x] Move the Board Tools section to the top of the menu drawer, above Completed cards.
-2. [x] Place save/load board actions first so they are visible immediately when opening the menu.
-3. [x] Change the tool heading to **Move or Back Up Your Board**.
-4. [x] Use plain-speak helper text: “Save your board as a file to back it up or move it between your PC and phone, or load a saved board file here.”
-5. [x] Keep all v1.05 export/import logic, validation, pre-import backup key, and download naming unchanged.
-6. [x] Align the README wording with the friendlier UI copy.
-7. [x] Keep the version at v1.05; do not bump to v1.06.
-8. [x] Make Board Tools collapsible while leaving it expanded by default.
+1. [x] **Forgiving Mobile Drag Target:** Quick touch-dragging on card notes moves an unpinned card without needing a narrow handle.
+2. [x] **Protect Interactive Controls:** Note taps still focus the field; long-press text selection, buttons, anchors, resize controls, title editing, and pinned card positions are protected.
+3. [x] **Smooth Touch Behavior:** Existing touch-action handling prevents browser gestures; intentional note drags capture the pointer and prevent the default move behavior.
+4. [x] **Keep Core State & Storage Intact:** Preserved `v1.05` export/import, board metadata, undo history, and `localStorage` keys (`nexusweb_user_board`, `nexusweb_user_board_backup`, `nexusweb_user_board_pre_import_backup`).
+5. [x] Updated the v1.05 polish note in `CHANGELOG.md`; the version and README remain unchanged.
 
 ### Out of Scope
 
-- Cloud sync or account/authentication services
-- Backend APIs or database storage
-- Direct cross-device sharing without a downloaded JSON file
-- Automated merge of separate boards
-- Rich-text editing, dates, priorities, or other future task-management features
-- Framework migration or build-system introduction
-- Changes to the existing card or relationship data model beyond schema metadata and import normalization
+- Cloud sync, accounts, or backend changes
+- Changes to the `.json` export/import schema or file format
+- Major card redesigns or new task-management features
 
 ---
 
 ## Section 2 - Build Report (Forge -> Northstar & Ryan)
 
-- **Build Status & Version:** v1.05 implemented; Ready for Review
+- **Build Status & Version:** v1.05 mobile card-drag polish implemented; Ready for Review
 - **What Changed:**
-  - **`index.html`:** Moved Board Tools above Completed in one scrollable drawer; placed export/import first; made Board Tools collapsible and expanded by default; replaced technical transfer wording with plain-speak. Existing v1.05 transfer behavior and version are unchanged.
-  - **`README.md`:** Matched the UI's friendly explanation of saving, backing up, moving, and loading board files.
-  - **`CHANGELOG.md`:** Documented the v1.05 discoverability and copy polish without creating a new version.
+  - **`index.html`:** Touch-dragging from notes now moves an unpinned card after a 10px movement within 400ms. Taps still focus notes, while long-press text selection and other interactive controls retain their behavior.
+  - **`CHANGELOG.md`:** Added the v1.05 mobile card-drag polish note without changing the version.
 - **Verification / Edge Cases Checked:**
-  - Board Tools is structurally rendered before Completed and export/import actions are first within Board Tools.
-  - Board Tools uses native `<details>` disclosure behavior and starts expanded.
-  - Existing export/import handlers, local-storage keys, safety backup, and file naming remain unchanged.
-  - Version remains v1.05.
-  - Diff whitespace checks pass; the v1.05 page loaded in a browser and the drawer was opened to verify the Board Tools-first ordering and visible save/load controls.
+  - Browser loaded the v1.05 page; touch-pointer simulation confirmed notes drag moves a card, while selected text, delayed gestures, buttons, and pinned cards do not move it.
+  - A normal click still focuses the notes field, and Undo restores the card's previous position; `git diff --check` passes.
+  - No board schema, export/import behavior, storage keys, or version changes.
 - **Questions / Blockers / Watchouts for Ryan & Northstar:**
-  - Confirm the menu's continuous Board Tools-first layout is preferred over the former tabbed layout.
-  - Browser-level file download/upload behavior should receive a real desktop/mobile interaction test.
+  - Confirm notes dragging feels right on a physical mobile device; the current checks used simulated touch pointer events in the browser.
