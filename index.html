@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
-  <title>NexusWeb v1.05 — Visual Workflow & Task Canvas</title>
+  <title>NexusWeb v1.05.1 — Visual Workflow & Task Canvas</title>
   <style>
     /* ==========================================================================
        1. BASE STYLES & THEME VARIABLES
@@ -1063,7 +1063,7 @@
     </button>
     <div class="brand">
       <img class="brand-logo" src="Assets/NexusWeb_Banner_NoGlow.png" alt="NexusWeb" />
-      <span class="version-badge">v1.05</span>
+      <span class="version-badge">v1.05.1</span>
     </div>
     <button id="btn-add-node" class="primary">+ New Card</button>
     <button id="btn-undo" title="Undo last board change" disabled>↶ Undo</button>
@@ -1202,7 +1202,7 @@
   <div id="tutorial-backdrop" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
     <div class="tutorial-card">
       <div class="tutorial-header">
-        <h2 id="tutorial-title">NexusWeb v1.05 — Complete Guide</h2>
+        <h2 id="tutorial-title">NexusWeb v1.05.1 — Complete Guide</h2>
         <button id="btn-close-tutorial" aria-label="Close guide">✕</button>
       </div>
       <ul class="tutorial-list">
@@ -1267,13 +1267,17 @@
       return Math.min(MAX_INITIAL_CARD_WIDTH, Math.max(MIN_CARD_WIDTH, desiredWidth));
     }
 
-    function computeWalkthroughCamera(nodes) {
+    function computeCameraForNodes(nodes, maxScale = 0.86) {
+      if (nodes.length === 0) {
+        return { x: 60, y: 95, scale: 1 };
+      }
+
       const bounds = nodes.reduce(
         (result, node) => ({
           minX: Math.min(result.minX, node.x),
           minY: Math.min(result.minY, node.y),
-          maxX: Math.max(result.maxX, node.x + node.width),
-          maxY: Math.max(result.maxY, node.y + node.height)
+          maxX: Math.max(result.maxX, node.x + (node.width || computeInitialCardWidth(node.title))),
+          maxY: Math.max(result.maxY, node.y + (node.height || DEFAULT_CARD_HEIGHT))
         }),
         { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
       );
@@ -1285,7 +1289,7 @@
       const contentHeight = bounds.maxY - bounds.minY;
       const scale = Math.max(
         0.35,
-        Math.min(0.86, availableWidth / contentWidth, availableHeight / contentHeight)
+        Math.min(maxScale, availableWidth / contentWidth, availableHeight / contentHeight)
       );
 
       return {
@@ -1438,7 +1442,7 @@
       return {
         isWalkthrough: true,
         isReferenceWalkthrough: false,
-        camera: computeWalkthroughCamera(nodes),
+        camera: computeCameraForNodes(nodes),
         nodes,
         connections
       };
@@ -3713,9 +3717,8 @@
     });
 
     document.getElementById('btn-reset-view').addEventListener('click', () => {
-      state.camera = state.isWalkthrough
-        ? { x: 35, y: 78, scale: 0.86 }
-        : { x: 60, y: 95, scale: 1 };
+      const activeNodes = state.nodes.filter((node) => !node.completed);
+      state.camera = computeCameraForNodes(activeNodes, 1);
       applyCameraTransform();
       saveState('View centered');
     });

@@ -2,6 +2,10 @@
 
 All notable changes to **NexusWeb** are documented in this file.
 
+## [v1.05.1] - 2026-12-16
+### Changed
+- **Center Board View:** The **Center** button now frames all active cards together instead of resetting to a fixed canvas position. It adjusts zoom as needed within the supported range and ignores completed cards.
+
 ## [v1.05] - 2026-12-13
 ### Added
 - **Portable Board Export:** Added **☰ Menu → Board Tools → Export Board**, which downloads the complete active board as a human-readable `nexusweb-board-YYYY-MM-DD.json` file. Exports preserve cards and notes, completed cards, anchors, connections, custom connection-label positions, pinned states, and camera position.

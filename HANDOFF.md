@@ -19,17 +19,16 @@
 
 ## Section 1 - Active Spec (Northstar -> Forge)
 
-- **Target Version:** v1.05 (Mobile Card Drag Tweak)
-- **Status:** Physical-device retest passed; ready for NS review
-- **Goal:** Make grabbing and dragging cards feel easier and more forgiving on mobile touchscreens without needing to zoom in, while keeping text editing, buttons, anchors, resizing, and board panning working smoothly.
+- **Target Version:** v1.05.1 (Center Board View)
+- **Status:** Browser verified; ready for NS review
+- **Goal:** Make the Center button center all active cards in the viewport instead of returning to a fixed canvas position.
 
 ### Requirements
 
-1. [x] **Forgiving Mobile Drag Target:** Quick touch-dragging on card notes moves an unpinned card without needing a narrow handle.
-2. [x] **Protect Interactive Controls:** Note taps still focus the field; long-press text selection, buttons, anchors, resize controls, title editing, and pinned card positions are protected.
-3. [x] **Smooth Touch Behavior:** Existing touch-action handling prevents browser gestures; intentional note drags capture the pointer and prevent the default move behavior.
-4. [x] **Keep Core State & Storage Intact:** Preserved `v1.05` export/import, board metadata, undo history, and `localStorage` keys (`nexusweb_user_board`, `nexusweb_user_board_backup`, `nexusweb_user_board_pre_import_backup`).
-5. [x] Updated the v1.05 polish note in `CHANGELOG.md`; the version and README remain unchanged.
+1. [x] Center the complete bounds of active (non-completed) cards as a group.
+2. [x] Adjust zoom as needed to fit the group within the supported camera range.
+3. [x] Preserve existing walkthrough framing and use a safe default when no active cards remain.
+4. [x] Update the app version and release documentation for v1.05.1.
 
 ### Out of Scope
 
@@ -41,13 +40,13 @@
 
 ## Section 2 - Build Report (Forge -> Northstar & Ryan)
 
-- **Build Status & Version:** v1.05 mobile card-drag refinement implemented; physical retest passed
+- **Build Status & Version:** v1.05.1 center-board behavior implemented; browser verified
 - **What Changed:**
-  - **`index.html`:** Touch-dragging from notes now moves an unpinned card after 6px of movement, with no arbitrary 400ms cutoff. The notes field disables native touch panning so the browser does not take over a drag mid-gesture. Taps still focus notes, while selected text and other interactive controls retain their behavior.
-  - **`CHANGELOG.md`:** Added the v1.05 mobile card-drag polish note without changing the version.
+  - **`index.html`:** Center now calculates active-card bounds, centers them in the available viewport, and fits the zoom as needed.
+  - **`README.md` and `CHANGELOG.md`:** Updated current version and documented the v1.05.1 behavior.
 - **Verification / Edge Cases Checked:**
-  - The v1.05 page loads in the browser, and `git diff --check` passes.
-  - Earlier touch-pointer simulation covered notes dragging, text selection, delayed gestures, buttons, pinned cards, note taps, and Undo. Ryan's physical-phone retest after the latest touch changes confirms dragging now feels right and no longer releases prematurely.
-  - No board schema, export/import behavior, storage keys, or version changes.
+  - Browser test confirmed all five walkthrough cards are centered together and fit within the available viewport after using Center.
+  - `git diff --check` passes; completed cards are excluded from the calculated bounds, with the existing default camera retained when no active cards remain.
+  - No board schema, export/import behavior, or storage key changes.
 - **Questions / Blockers / Watchouts for Ryan & Northstar:**
-  - No current blockers; ready for NS review.
+  - Ready for NS review.

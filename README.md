@@ -1,5 +1,7 @@
 # NexusWeb
 
+**Current version:** v1.05.1
+
 NexusWeb is a mobile-friendly visual workspace for turning freeform ideas into clear plans. It brings brainstorming and lightweight task management together on an open canvas, so you can arrange thoughts spatially, show how they relate, and keep track of what needs to happen next. A compact toolbar keeps the core controls and NexusWeb mark visible while you work.
 
 ## What You Can Do
@@ -8,7 +10,7 @@ NexusWeb is a mobile-friendly visual workspace for turning freeform ideas into c
 - **Dictate card notes:** Tap **Dictate** in a card's notes area to insert speech as text at the cursor. Tap it again to stop dictating. This uses browser speech recognition, so it requires microphone permission and a supported browser.
 - **Show relationships:** Connect cards to map sequences, branches, and converging ideas. Use **⊕** to add an anchor in the most open spot along a card edge. Drag an anchor onto another card to connect; drop directly on an existing anchor to choose it, or drop elsewhere on the card to snap to the nearest anchor. Hold an anchor for about 200ms before dragging to reposition it, or use **Shift+drag**. Tap an anchor for **Move**, **Link**, and **Delete** actions; Move arms immediate sliding, Link lets you choose a target card, and Delete confirms before removing the anchor and any attached links. Drag a connection label pill to move it and reshape the curve between its cards.
 - **Plan and track work:** Confirm completion with **✓** to file cards out of the main canvas. Review, restore, or delete them in **☰ Menu → Completed**. Pin important cards in place.
-- **Shape your workspace:** Move and resize cards, zoom and pan around the board, and declutter overlapping cards when needed.
+- **Shape your workspace:** Move and resize cards, zoom and pan around the board, center the view on all active cards, and declutter overlapping cards when needed.
 - **Back up and transfer boards:** In **☰ Menu → Board Tools**, choose **Export Board** to save your board as a file for backup or to move it between your PC and phone. Choose **Import Board** to load a saved board file. NexusWeb asks before replacing your current board and keeps a safety copy in your browser.
 - **Get started with guidance:** Follow a concise, step-by-step walkthrough to learn cards, connections, and task tools, then switch to a clean starter board. On typical desktop screens, the initial view frames all five walkthrough cards in a branching-and-converging layout. Replaying it from an existing board opens a reference copy that you can leave with **Back to My Board**. An in-app guide explains the controls.
 - **Work across devices and input types:** Use mouse and keyboard on desktop or touch gestures on mobile.
