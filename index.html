@@ -3010,7 +3010,6 @@
         let cardMoved = false;
         let dragFromNotes = false;
         let notesTextareaForDrag = null;
-        let notesDragStartedAt = 0;
         let cardPinchStartDist = null;
         let cardPinchStartSize = null;
         let cardPinchResized = false;
@@ -3040,12 +3039,10 @@
             cardMoved = false;
             dragFromNotes = Boolean(notesTextarea);
             notesTextareaForDrag = notesTextarea;
-            notesDragStartedAt = performance.now();
           } else if (cardPointers.size === 2) {
             dragStart = null;
             dragFromNotes = false;
             notesTextareaForDrag = null;
-            notesDragStartedAt = 0;
             cardPinchResized = false;
             const pts = Array.from(cardPointers.values());
             cardPinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -3085,8 +3082,7 @@
                 e.clientY - dragStart.y
               );
               if (
-                screenDistance < 10 ||
-                performance.now() - notesDragStartedAt > 400 ||
+                screenDistance < 6 ||
                 notesTextareaForDrag.selectionStart !== notesTextareaForDrag.selectionEnd
               ) {
                 return;
@@ -3128,7 +3124,6 @@
             origPos = null;
             dragFromNotes = false;
             notesTextareaForDrag = null;
-            notesDragStartedAt = 0;
             if (cardMoved) {
               saveState();
             }

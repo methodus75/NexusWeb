@@ -20,7 +20,7 @@
 ## Section 1 - Active Spec (Northstar -> Forge)
 
 - **Target Version:** v1.05 (Mobile Card Drag Tweak)
-- **Status:** Ready for Forge
+- **Status:** Refinement in progress; awaiting physical-device retest
 - **Goal:** Make grabbing and dragging cards feel easier and more forgiving on mobile touchscreens without needing to zoom in, while keeping text editing, buttons, anchors, resizing, and board panning working smoothly.
 
 ### Requirements
@@ -41,13 +41,13 @@
 
 ## Section 2 - Build Report (Forge -> Northstar & Ryan)
 
-- **Build Status & Version:** v1.05 mobile card-drag polish implemented; Ready for Review
+- **Build Status & Version:** v1.05 mobile card-drag threshold refinement implemented; physical retest pending
 - **What Changed:**
-  - **`index.html`:** Touch-dragging from notes now moves an unpinned card after a 10px movement within 400ms. Taps still focus notes, while long-press text selection and other interactive controls retain their behavior.
+  - **`index.html`:** Touch-dragging from notes now moves an unpinned card after 6px of movement, with no arbitrary 400ms cutoff. This addresses physical-phone feedback that slower swipes were not registering or stopped prematurely. Taps still focus notes, while selected text and other interactive controls retain their behavior.
   - **`CHANGELOG.md`:** Added the v1.05 mobile card-drag polish note without changing the version.
 - **Verification / Edge Cases Checked:**
-  - Browser loaded the v1.05 page; touch-pointer simulation confirmed notes drag moves a card, while selected text, delayed gestures, buttons, and pinned cards do not move it.
-  - A normal click still focuses the notes field, and Undo restores the card's previous position; `git diff --check` passes.
+  - The v1.05 page loads in the browser, and `git diff --check` passes.
+  - Earlier touch-pointer simulation verified notes dragging, text selection, delayed gestures, buttons, pinned cards, note taps, and Undo before the threshold and timing changes; rerun physical-device checks with the 6px threshold and no timeout.
   - No board schema, export/import behavior, storage keys, or version changes.
 - **Questions / Blockers / Watchouts for Ryan & Northstar:**
-  - Confirm notes dragging feels right on a physical mobile device; the current checks used simulated touch pointer events in the browser.
+  - Retest notes dragging on a physical mobile device after the threshold adjustment; browser touch-pointer simulation does not establish how it feels in hand.
