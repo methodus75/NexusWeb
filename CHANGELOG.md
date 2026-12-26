@@ -2,6 +2,17 @@
 
 All notable changes to **NexusWeb** are documented in this file.
 
+## [v1.06] - 2026-12-26
+### Added
+- **Board Search:** Added toolbar search with title, note, color, and connection-label matching, Previous/Next navigation, keyboard shortcuts, and Clear/Escape handling.
+- **Share App Link:** Added Board Tools → Share App Link, which copies only the clean NexusWeb URL with browser clipboard fallback and status feedback.
+- **In-App Changelog:** Added a readable What's New modal for v1.06, v1.05.1, and v1.05, with a local-storage-backed new indicator.
+
+### Changed
+- **Two-Stage Completion:** **✓** now greys a card in place and preserves its layout and connections; **File** separately confirms moving it to the Completed drawer. **✓** again un-greys the card.
+- **Easier Card Resizing:** Expanded the bottom-right resize grip's transparent pointer hit area while preserving the 175 px default card height and existing drag/pinch behavior.
+- **Completion Compatibility:** Added optional `completionStage` normalization for `active`, `canvasComplete`, and `filed` while retaining `completed` and schema v1 compatibility.
+
 ## [v1.05.1] - 2026-12-16
 ### Changed
 - **Center Board View:** The **Center** button now frames all active cards together instead of resetting to a fixed canvas position. It adjusts zoom as needed within the supported range and ignores completed cards.
