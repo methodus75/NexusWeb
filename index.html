@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
-  <title>NexusWeb v1.06 — Visual Workflow & Task Canvas</title>
+  <title>NexusWeb v1.07 — Visual Workflow & Task Canvas</title>
   <style>
     /* ==========================================================================
        1. BASE STYLES & THEME VARIABLES
@@ -1172,7 +1172,7 @@
     </button>
     <div class="brand">
       <img class="brand-logo" src="Assets/NexusWeb_Banner_NoGlow.png" alt="NexusWeb" />
-      <span class="version-badge">v1.06</span>
+      <span class="version-badge">v1.07</span>
     </div>
     <button id="btn-add-node" class="primary">+ New Card</button>
     <button id="btn-open-search" title="Search cards (Ctrl/Cmd+K or /)">⌕ Search</button>
@@ -1210,7 +1210,7 @@
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-emerald);">✓</span><span><strong>Complete Task:</strong> Grey a card on the canvas, un-grey it with ✓ again, or use <strong>File</strong> to move it under Completed in ☰ Menu.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-amber);">📌</span><span><strong>Pin / Lock:</strong> Freezes card position on the canvas and during Declutter.</span></div>
       <div class="qh-row"><span class="qh-badge" style="color:var(--accent-blue);">↺</span><span><strong>Reset Card Size:</strong> Appears after resizing; snaps card back to default size.</span></div>
-      <div class="qh-row"><span class="qh-badge">•••</span><span><strong>Line Pill:</strong> Drag to move the label and bend its curve; tap to rename, flip the arrow, or Unlink.</span></div>
+      <div class="qh-row"><span class="qh-badge">•••</span><span><strong>Link Label:</strong> Drag to move the label and bend its line; tap to rename, add branches from the label, flip the arrow, or remove a branch/link.</span></div>
       <div class="qh-row"><span class="qh-badge">MIC</span><span><strong>Dictate:</strong> Tap <strong>Dictate</strong> in a card's notes area to add speech to text. Tap it again to stop.</span></div>
     </div>
     <button id="btn-open-full-guide" class="primary" style="justify-content:center;">Open Full Interactive Guide</button>
@@ -1315,10 +1315,11 @@
   </main>
 
   <!-- ==========================================================================
-       CONNECTION LINE EDITOR POPOVER (LABEL, FLIP DIRECTION, UNLINK)
+       CONNECTION LINE EDITOR POPOVER (LABEL, BRANCH, FLIP, UNLINK)
        ========================================================================== -->
   <div id="conn-popover" role="dialog" aria-label="Edit connection">
     <input id="conn-label-input" type="text" placeholder="Link label (e.g. Next Step)..." />
+    <button id="btn-conn-branch" type="button" title="Add another card to this shared link">Add branch</button>
     <div class="conn-popover-actions">
       <button id="btn-conn-flip" title="Reverse arrow direction">⇄ Flip</button>
       <button id="btn-conn-unlink" class="danger" title="Remove connection">Unlink ✕</button>
@@ -1331,13 +1332,13 @@
   <div id="tutorial-backdrop" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
     <div class="tutorial-card">
       <div class="tutorial-header">
-        <h2 id="tutorial-title">NexusWeb v1.06 — Complete Guide</h2>
+        <h2 id="tutorial-title">NexusWeb v1.07 — Complete Guide</h2>
         <button id="btn-close-tutorial" aria-label="Close guide">✕</button>
       </div>
       <ul class="tutorial-list">
         <li><strong>Canvas & Cards:</strong> Drag empty space to pan; pinch or scroll to zoom. Drag an unlocked card from any non-control area to move it. On touchscreens, a quick swipe over notes moves the card; tap notes to edit or long-press to select text. Buttons, anchors, and resize controls keep their own actions. Tap the recessed <strong>pill box</strong> to edit the title.</li>
         <li><strong>Multi-Link Anchor Ports (● & ⊕):</strong> Drag a blue edge dot onto another card to connect. Drop directly on an existing anchor to connect to that point; drop elsewhere on the card to snap to the nearest anchor. To reposition an anchor, hold for about 200ms before dragging or use <strong>Shift+drag</strong>; tapping <strong>Move</strong> arms immediate sliding. Tap a dot for <strong>Move</strong>, <strong>Link</strong>, or <strong>Delete</strong>; Link lets you pick a target card or drag to connect. Delete always asks for confirmation and removes attached links too. Tap <strong>⊕</strong> to add an anchor in the most open spot along the card edge.</li>
-        <li><strong>Edit or Move Connections (•••):</strong> Drag a label pill to move it; the connector curve follows the pill between its cards. Tap the pill to rename the relationship, flip its arrow direction, or <strong>Unlink</strong>.</li>
+        <li><strong>Edit or Move Connections (•••):</strong> Drag a label pill to move it; the connector curve follows the pill between its cards. Tap the pill to rename the relationship, add branches from the label to more cards, flip its arrow direction, or unlink a branch or the whole link.</li>
         <li><strong>To-Do Checkoff (✓) & Menu (☰):</strong> Tap <strong>✓</strong> to grey a card in place. Tap <strong>✓</strong> again to un-grey it, or use <strong>File</strong> to move it into <strong>☰ Menu → Completed</strong>, where it can be restored or deleted.</li>
         <li><strong>Pin (📌), Pinch-Resize (↺) & Undo (↶):</strong> Pin cards to lock them in place; pinch two fingers on a card (or drag its bottom-right corner) to resize, tap <strong>↺</strong> to restore default size, and use <strong>↶ Undo</strong> to step backward.</li>
         <li><strong>Dictate Card Notes:</strong> Tap <strong>Dictate</strong> in a card's notes area to insert speech as text at the cursor. Tap the button again to stop; microphone permission and browser Web Speech support are required.</li>
@@ -1354,6 +1355,13 @@
         <h2 id="changelog-title">What's New in NexusWeb</h2>
         <button id="btn-close-changelog" aria-label="Close changelog">✕</button>
       </div>
+      <section class="changelog-release">
+        <h3>v1.07</h3>
+        <ul>
+          <li>Branch a shared topic link from its label to multiple cards without repeating the label.</li>
+          <li>Remove an individual branch or unlink the shared link and all its branches.</li>
+        </ul>
+      </section>
       <section class="changelog-release">
         <h3>v1.06</h3>
         <ul>
@@ -1693,6 +1701,8 @@
     let state = loadState();
     let undoStack = [];
     let activeConnIdForPopover = null;
+    let activeConnBranchIdForPopover = null;
+    let activeBranchConnectionId = null;
     let searchMatches = [];
     let searchMatchIndex = -1;
     let activeDictation = null;
@@ -2435,6 +2445,45 @@
       return true;
     }
 
+    function connectToConnectionBranch(connectionId, targetNode, dropWorldPos, targetAnchorId = null) {
+      const connection = state.connections.find(
+        (item) => item.id === connectionId && !item.branchOf
+      );
+      if (!connection || !targetNode) return false;
+      if (targetNode.id === connection.fromNode || targetNode.id === connection.toNode) return false;
+
+      const branchExists = state.connections.some(
+        (item) => item.branchOf === connection.id && item.toNode === targetNode.id
+      );
+      if (branchExists) return false;
+
+      const geometry = getConnectionCurveGeometry(connection);
+      if (!geometry) return false;
+      const branchPoint = { x: geometry.midX, y: geometry.midY };
+      const targetAnchors = Array.isArray(targetNode.anchors) ? targetNode.anchors : [];
+      const targetAnchor =
+        targetAnchors.find((anchor) => anchor.id === targetAnchorId) ||
+        resolveTargetAnchor(targetNode, branchPoint, dropWorldPos);
+      if (!targetAnchor) return false;
+
+      recordUndoCheckpoint();
+      if (!targetAnchors.some((anchor) => anchor.id === targetAnchor.id)) {
+        targetNode.anchors = [...targetAnchors, targetAnchor];
+      }
+      state.connections.push({
+        id: `conn-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        branchOf: connection.id,
+        fromNode: connection.fromNode,
+        fromAnchor: connection.fromAnchor,
+        toNode: targetNode.id,
+        toAnchor: targetAnchor.id,
+        label: ''
+      });
+      renderBoard();
+      saveState('Added link branch');
+      return true;
+    }
+
     /* ==========================================================================
        4. CAMERA, PAN & PINCH-ZOOM ENGINE (DESKTOP + MOBILE)
        ========================================================================== */
@@ -2558,9 +2607,21 @@
 
     function deleteNodeById(nodeId) {
       recordUndoCheckpoint();
+      const removedConnectionIds = new Set(
+        state.connections
+          .filter(
+            (connection) =>
+              !connection.branchOf &&
+              (connection.fromNode === nodeId || connection.toNode === nodeId)
+          )
+          .map((connection) => connection.id)
+      );
       state.nodes = state.nodes.filter((n) => n.id !== nodeId);
       state.connections = state.connections.filter(
-        (c) => c.fromNode !== nodeId && c.toNode !== nodeId
+        (connection) =>
+          connection.fromNode !== nodeId &&
+          connection.toNode !== nodeId &&
+          !removedConnectionIds.has(connection.branchOf)
       );
       closeConnPopover();
       renderBoard();
@@ -2632,6 +2693,11 @@
           (connection.fromNode === nodeId && connection.fromAnchor === anchorId) ||
           (connection.toNode === nodeId && connection.toAnchor === anchorId)
       );
+      const removedConnectionIds = new Set(
+        attachedConnections
+          .filter((connection) => !connection.branchOf)
+          .map((connection) => connection.id)
+      );
       const attachedDescription =
         attachedConnections.length === 1
           ? '1 attached connection'
@@ -2647,7 +2713,8 @@
         (connection) =>
           !(
             (connection.fromNode === nodeId && connection.fromAnchor === anchorId) ||
-            (connection.toNode === nodeId && connection.toAnchor === anchorId)
+            (connection.toNode === nodeId && connection.toAnchor === anchorId) ||
+            removedConnectionIds.has(connection.branchOf)
           )
       );
       setSelectedAnchor(null);
@@ -3454,6 +3521,37 @@
     document.addEventListener(
       'pointerdown',
       (event) => {
+        if (!activeBranchConnectionId) return;
+        const targetCardEl = event.target.closest('.nexus-node');
+        if (!targetCardEl) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        const targetNode = state.nodes.find((node) => node.id === targetCardEl.dataset.id);
+        const targetPort = event.target.closest('.anchor-port');
+        const targetAnchorId =
+          targetPort && targetPort.dataset.nodeId === targetCardEl.dataset.id
+            ? targetPort.dataset.anchorId
+            : null;
+        const connected = connectToConnectionBranch(
+          activeBranchConnectionId,
+          targetNode,
+          clientToWorld(event.clientX, event.clientY),
+          targetAnchorId
+        );
+        if (connected) {
+          activeBranchConnectionId = null;
+          setSelectedAnchor(null);
+        } else {
+          statusPill.textContent = 'Choose a different card that is not already on this link.';
+        }
+      },
+      true
+    );
+
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
         if (!selectedAnchor || event.target.closest('.anchor-action-menu')) return;
 
         if (selectedAnchorAction === 'link') {
@@ -3605,7 +3703,7 @@
     }
 
     /* ==========================================================================
-       6. SVG ANCHOR-TO-ANCHOR CONNECTION LINES & UNLINK/LABEL POPOVER
+       6. SVG CONNECTION LINES, SHARED BRANCHES & LABEL POPOVER
        ========================================================================== */
     function getEdgeNormalOffset(edge, dist = 70) {
       if (edge === 'top') return { dx: 0, dy: -dist };
@@ -3656,11 +3754,36 @@
       };
     }
 
+    function getConnectionBranchPath(branch, geometry) {
+      const targetNode = state.nodes.find((node) => node.id === branch.toNode);
+      if (!targetNode) return null;
+      const targetAnchor =
+        (targetNode.anchors || []).find((anchor) => anchor.id === branch.toAnchor) ||
+        (targetNode.anchors || [])[0];
+      if (!targetAnchor) return null;
+
+      const p1 = { x: geometry.midX, y: geometry.midY };
+      const p2 = getAnchorWorldCoords(targetNode, targetAnchor);
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const distance = Math.hypot(dx, dy);
+      if (!distance) return null;
+
+      const controlDistance = Math.min(70, distance * 0.45);
+      const c1x = p1.x + (dx / distance) * controlDistance;
+      const c1y = p1.y + (dy / distance) * controlDistance;
+      const targetNormal = getEdgeNormalOffset(targetAnchor.edge, 70);
+      const c2x = p2.x + targetNormal.dx;
+      const c2y = p2.y + targetNormal.dy;
+      return `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
+    }
+
     function renderConnections() {
       connectionsGroup.innerHTML = '';
       connectionLabelsGroup.innerHTML = '';
 
       state.connections.forEach((conn) => {
+        if (conn.branchOf) return;
         const fromNode = state.nodes.find((node) => node.id === conn.fromNode);
         const toNode = state.nodes.find((node) => node.id === conn.toNode);
         if (!fromNode || !toNode || fromNode.completed || toNode.completed) return;
@@ -3689,6 +3812,35 @@
         });
         connectionsGroup.appendChild(hitPath);
 
+        state.connections
+          .filter((branch) => branch.branchOf === conn.id)
+          .forEach((branch) => {
+            const branchNode = state.nodes.find((node) => node.id === branch.toNode);
+            if (!branchNode || branchNode.completed) return;
+            const branchPath = getConnectionBranchPath(branch, geometry);
+            if (!branchPath) return;
+
+            const visibleBranch = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            visibleBranch.setAttribute('d', branchPath);
+            visibleBranch.setAttribute('stroke', 'rgba(56, 189, 248, 0.76)');
+            visibleBranch.setAttribute('stroke-width', '2.5');
+            visibleBranch.setAttribute('fill', 'none');
+            visibleBranch.setAttribute('marker-end', 'url(#arrow-head)');
+            connectionsGroup.appendChild(visibleBranch);
+
+            const branchHitArea = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            branchHitArea.setAttribute('d', branchPath);
+            branchHitArea.setAttribute('stroke', 'transparent');
+            branchHitArea.setAttribute('stroke-width', '16');
+            branchHitArea.setAttribute('fill', 'none');
+            branchHitArea.classList.add('conn-hit-area');
+            branchHitArea.addEventListener('click', (event) => {
+              event.stopPropagation();
+              openConnPopover(conn.id, event.clientX, event.clientY, branch.id);
+            });
+            connectionsGroup.appendChild(branchHitArea);
+          });
+
         const labelText = (conn.label || '').trim();
         const pillW = labelText ? Math.max(52, labelText.length * 6.8 + 20) : 26;
         const pillH = 22;
@@ -3699,7 +3851,7 @@
         pillGroup.setAttribute('tabindex', '0');
         pillGroup.setAttribute(
           'aria-label',
-          `${labelText || 'Unlabelled link'}; drag to move, activate to edit`
+          `${labelText || 'Unlabelled link'}${state.connections.filter((branch) => branch.branchOf === conn.id).length ? ', branched link' : ''}; drag to move, activate to edit`
         );
         if (
           activeConnectionPillDrag &&
@@ -3797,25 +3949,43 @@
 
     let popoverLabelUndoRecorded = false;
 
-    function openConnPopover(connId, clientX, clientY) {
+    function openConnPopover(connId, clientX, clientY, branchId = null) {
       const conn = state.connections.find((c) => c.id === connId);
       if (!conn) return;
 
+      activeBranchConnectionId = null;
       closeQuickHelp();
       activeConnIdForPopover = connId;
+      activeConnBranchIdForPopover = branchId;
       popoverLabelUndoRecorded = false;
       connLabelInput.value = conn.label || '';
+      const unlinkButton = document.getElementById('btn-conn-unlink');
+      unlinkButton.textContent = branchId ? 'Remove branch ✕' : 'Unlink ✕';
+      unlinkButton.title = branchId ? 'Remove this branch' : 'Remove connection and all branches';
 
       const left = Math.min(window.innerWidth - 245, Math.max(12, clientX - 115));
-      const top = Math.min(window.innerHeight - 115, Math.max(64, clientY + 12));
+      const top = Math.min(window.innerHeight - 150, Math.max(64, clientY + 12));
       connPopover.style.left = `${left}px`;
       connPopover.style.top = `${top}px`;
       connPopover.classList.add('open');
       connLabelInput.focus();
     }
 
+    function beginConnectionBranch() {
+      const connection = state.connections.find(
+        (item) => item.id === activeConnIdForPopover && !item.branchOf
+      );
+      if (!connection) return;
+      const connectionId = connection.id;
+      closeConnPopover();
+      setSelectedAnchor(null);
+      activeBranchConnectionId = connectionId;
+      statusPill.textContent = 'Click a card to branch this link from its label. Press Esc to cancel.';
+    }
+
     function closeConnPopover() {
       activeConnIdForPopover = null;
+      activeConnBranchIdForPopover = null;
       popoverLabelUndoRecorded = false;
       connPopover.classList.remove('open');
     }
@@ -3845,18 +4015,32 @@
         recordUndoCheckpoint();
         [conn.fromNode, conn.toNode] = [conn.toNode, conn.fromNode];
         [conn.fromAnchor, conn.toAnchor] = [conn.toAnchor, conn.fromAnchor];
+        state.connections
+          .filter((branch) => branch.branchOf === conn.id)
+          .forEach((branch) => {
+            branch.fromNode = conn.fromNode;
+            branch.fromAnchor = conn.fromAnchor;
+          });
         renderConnections();
         saveState('Flipped connection direction');
       }
     });
 
+    document.getElementById('btn-conn-branch').addEventListener('click', beginConnectionBranch);
+
     document.getElementById('btn-conn-unlink').addEventListener('click', () => {
       if (!activeConnIdForPopover) return;
+      const connectionId = activeConnIdForPopover;
+      const branchId = activeConnBranchIdForPopover;
       recordUndoCheckpoint();
-      state.connections = state.connections.filter((c) => c.id !== activeConnIdForPopover);
+      state.connections = state.connections.filter((connection) =>
+        branchId
+          ? connection.id !== branchId
+          : connection.id !== connectionId && connection.branchOf !== connectionId
+      );
       closeConnPopover();
       renderConnections();
-      saveState('Connection unlinked');
+      saveState(branchId ? 'Link branch removed' : 'Connection and branches unlinked');
     });
 
     /* ==========================================================================
@@ -3968,7 +4152,11 @@
 
     document.addEventListener('keydown', (event) => {
       const editingText = event.target.matches && event.target.matches('input, textarea');
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      if (event.key === 'Escape' && activeBranchConnectionId) {
+        event.preventDefault();
+        activeBranchConnectionId = null;
+        statusPill.textContent = 'Adding link branch canceled';
+      } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         openSearch();
       } else if (event.key === '/' && !editingText) {
@@ -4031,14 +4219,18 @@
 
       const connectedLabels = new Map();
       state.connections.forEach((connection) => {
-        if (!connection.label) return;
+        const rootConnection = connection.branchOf
+          ? state.connections.find((item) => item.id === connection.branchOf)
+          : null;
+        const label = rootConnection ? rootConnection.label : connection.label;
+        if (!label) return;
         connectedLabels.set(
           connection.fromNode,
-          `${connectedLabels.get(connection.fromNode) || ''} ${connection.label}`
+          `${connectedLabels.get(connection.fromNode) || ''} ${label}`
         );
         connectedLabels.set(
           connection.toNode,
-          `${connectedLabels.get(connection.toNode) || ''} ${connection.label}`
+          `${connectedLabels.get(connection.toNode) || ''} ${label}`
         );
       });
 
@@ -4115,7 +4307,7 @@
       closeDrawer();
       changelogBackdrop.classList.add('open');
       try {
-        localStorage.setItem(CHANGELOG_LAST_SEEN_KEY, 'v1.06');
+        localStorage.setItem(CHANGELOG_LAST_SEEN_KEY, 'v1.07');
       } catch (error) {
         console.error('Unable to remember the changelog version.', error);
       }
@@ -4134,7 +4326,7 @@
         seenVersion = '';
       }
       document.getElementById('changelog-new-badge').style.display =
-        seenVersion === 'v1.06' ? 'none' : 'inline';
+        seenVersion === 'v1.07' ? 'none' : 'inline';
     }
 
     function escapeHtml(str) {

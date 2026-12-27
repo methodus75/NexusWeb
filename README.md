@@ -1,11 +1,12 @@
 # NexusWeb
 
-**Current version:** v1.06
+**Current version:** v1.07
 
 NexusWeb is a mobile-friendly visual workspace for turning freeform ideas into clear plans. It brings brainstorming and lightweight task management together on an open canvas, so you can arrange thoughts spatially, show how they relate, and keep track of what needs to happen next. A compact toolbar keeps the core controls and NexusWeb mark visible while you work.
 
 ## What You Can Do
 
+- **Shared link branches:** Tap a connection label and choose **Add branch** to connect more cards from that shared topic label without repeating its text. Click an individual branch to remove it, or click the label to unlink the whole relationship.
 - **Capture and organize ideas:** Create cards for notes or tasks, arrange them on an infinite canvas, and use colors to group related items. Card widths account for title text and header controls, including on starter and walkthrough cards.
 - **Dictate card notes:** Tap **Dictate** in a card's notes area to insert speech as text at the cursor. Tap it again to stop dictating. This uses browser speech recognition, so it requires microphone permission and a supported browser.
 - **Show relationships:** Connect cards to map sequences, branches, and converging ideas. Use **⊕** to add an anchor in the most open spot along a card edge. Drag an anchor onto another card to connect; drop directly on an existing anchor to choose it, or drop elsewhere on the card to snap to the nearest anchor. Hold an anchor for about 200ms before dragging to reposition it, or use **Shift+drag**. Tap an anchor for **Move**, **Link**, and **Delete** actions; Move arms immediate sliding, Link lets you choose a target card, and Delete confirms before removing the anchor and any attached links. Drag a connection label pill to move it and reshape the curve between its cards.

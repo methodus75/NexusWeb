@@ -2,6 +2,11 @@
 
 All notable changes to **NexusWeb** are documented in this file.
 
+## [v1.07] - 2026-12-27
+### Added
+- **Shared Link Branches:** Add branches from a connection label to more cards, keeping one shared topic label. Remove individual branches or unlink the whole relationship.
+- **Backward-Compatible Branch Data:** Saved and exported boards keep using schema v1; existing single-card connections need no migration.
+
 ## [v1.06] - 2026-12-26
 ### Added
 - **Board Search:** Added toolbar search with title, note, color, and connection-label matching, Previous/Next navigation, keyboard shortcuts, and Clear/Escape handling.
